@@ -36,6 +36,29 @@ const DATA_FILES = [
 ];
 const dataObject = DATA_FILES.map((name) => `    ${JSON.stringify(name)}: ${read(`data/${name}.json`).trim()}`).join(',\n');
 
+/* ---------- 1.5 图片内联（立绘 / 卡面 / 背景）---------- */
+const MIME = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml' };
+const inlinedAssets = new Set();
+
+function toDataUri(relPath) {
+  const ext = relPath.slice(relPath.lastIndexOf('.') + 1).toLowerCase();
+  const buffer = readFileSync(join(ROOT, relPath));
+  inlinedAssets.add(relPath);
+  return `data:${MIME[ext] || 'application/octet-stream'};base64,${buffer.toString('base64')}`;
+}
+
+// 图片转 data URI，但配置表保持原路径（否则 registry 的路径校验会失败）；
+// 运行时由 battle-view 的 assetSrc 通过 __CD_ASSET_MAP 换成内联数据。
+const assetPaths = new Set();
+dataObject.replace(/"assets\/[^"]+\.(?:webp|png|jpe?g|svg)"/g, (m) => {
+  assetPaths.add(m.slice(1, -1));
+  return m;
+});
+const assetMap = {};
+for (const path of assetPaths) assetMap[path] = toDataUri(path);
+const assetMapCode = `  var __ASSET_MAP = ${JSON.stringify(assetMap)};
+  window.__CD_ASSET_MAP = __ASSET_MAP;`;
+
 /* ---------- 2. 图标 sprite 内联 ---------- */
 const ICON_DIR = 'assets/icons';
 const iconNames = readdirSync(join(ROOT, ICON_DIR))
@@ -115,7 +138,8 @@ const modulesCode = MODULES.map((id) => transform(id, read(id))).join('\n\n');
 
 /* ---------- 4. 组装 HTML ---------- */
 // 内联后 CSS 的相对路径以 index.html 为基准，原来 css/ 下的 ../assets 需要去掉一层
-const css = `${read('css/base.css')}\n${read('css/battle.css')}`.replaceAll("url('../assets/", "url('assets/");
+let css = `${read('css/base.css')}\n${read('css/battle.css')}`.replaceAll("url('../assets/", "url('assets/");
+css = css.replace(/url\('assets\/[^']+'\)/g, (m) => `url('${toDataUri(m.slice(5, -2))}')`);
 
 const html = `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -173,6 +197,8 @@ ${dataObject}
 
   var __ICON_SPRITE = ${JSON.stringify(iconSymbols)};
 
+${assetMapCode}
+
   var __modules = {};
   var __cache = {};
 
@@ -224,5 +250,7 @@ if (existsSync(index) && !existsSync(dev)) copyFileSync(index, dev);
 writeFileSync(index, html);
 
 const kb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
-console.log(`index.html 已生成：${kb}KB（内联 ${DATA_FILES.length} 张表 / ${iconNames.length} 个图标 / ${MODULES.length} 个模块）`);
+console.log(
+  `index.html 已生成：${kb}KB（内联 ${DATA_FILES.length} 张表 / ${iconNames.length} 个图标 / ${MODULES.length} 个模块 / ${inlinedAssets.size} 张图片）`
+);
 console.log(`开发入口保留在 index.dev.html（走模块 + fetch，需要 http 服务器）`);

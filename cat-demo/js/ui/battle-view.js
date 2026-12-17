@@ -14,6 +14,13 @@ const esc = (value) =>
 
 const pct = (value, max) => `${Math.max(0, Math.min(100, (value / max) * 100)).toFixed(1)}%`;
 
+/** 资源路径：单文件构建把图片放进 __CD_ASSET_MAP（data URI），开发模式走相对路径 */
+const assetSrc = (path) => {
+  const map = window.__CD_ASSET_MAP;
+  if (map && map[path]) return map[path];
+  return /^(data:|https?:|\.\/)/.test(path) ? path : `./${path}`;
+};
+
 /** 把卡面描述里的 {dmg}/{shield}/{heal} 换成实际数值 */
 function fillDesc(card) {
   const values = {};
@@ -347,7 +354,7 @@ export class BattleView {
         return `<div class="hero-card ${hero.alive ? '' : 'dead'} ${targetable ? 'targetable' : ''}"
             ${targetable ? `data-action="target" data-hero="${hero.id}"` : ''}>
           <div class="hero-top">
-            <img src="./${esc(hero.portrait)}" alt="${esc(hero.name)}" />
+            <img src="${esc(assetSrc(hero.portrait))}" alt="${esc(hero.name)}" />
             <div>
               <div class="hero-name">${esc(hero.name)}</div>
               <div class="hero-role">${icon('ui-passive', 'inline-icon')}${esc(roles[hero.role] || hero.role)}${
@@ -382,7 +389,7 @@ export class BattleView {
         return `<button type="button" class="card ${disabled ? 'disabled' : ''} ${pending ? 'pending' : ''}"
             data-action="play" data-uid="${instance.uid}" ${disabled ? 'disabled' : ''}
             style="--el:${esc(elementColor)};--rot:${rot}deg;--lift:${lift}px;--z:${index + 1}">
-          ${card.art ? `<img class="card-art" src="./${esc(card.art)}" alt="${esc(card.name)}" draggable="false" />` : ''}
+          ${card.art ? `<img class="card-art" src="${esc(assetSrc(card.art))}" alt="${esc(card.name)}" draggable="false" />` : ''}
           <span class="card-cost">${card.cost}</span>
           <span class="card-name">${esc(card.name)}</span>
           <span class="card-desc">${esc(fillDesc(card))}</span>
@@ -409,7 +416,7 @@ export class BattleView {
       </header>
 
       <div class="boss-area">
-        <div class="boss-portrait"><img src="./${esc(boss.portrait)}" alt="${esc(boss.name)}" /></div>
+        <div class="boss-portrait"><img src="${esc(assetSrc(boss.portrait))}" alt="${esc(boss.name)}" /></div>
         <div class="boss-main">
           <div class="boss-name">${esc(boss.name)}</div>
           <div class="bar"><i style="width:${pct(boss.hp, boss.maxHp)};background:${esc(boss.color)}"></i></div>
