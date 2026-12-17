@@ -1,0 +1,18 @@
+{
+  "effects": [
+    { "effect": "damage",  "params": ["value"], "targetable": true,
+      "desc": "按公式造成伤害，吃元素倍率与连击" },
+    { "effect": "shield",  "params": ["value"], "targetable": true,
+      "desc": "增加护盾，受 shieldCap 限制" },
+    { "effect": "heal",    "params": ["value"], "targetable": true,
+      "desc": "治疗，吃治疗被动，不吃元素" },
+    { "effect": "burn",    "params": ["value", "turns"], "targetable": true,
+      "desc": "施加燃烧，每回合结算一次" },
+    { "effect": "draw",    "params": ["value"], "targetable": false,
+      "desc": "立即抽牌" },
+    { "effect": "cleanse", "params": ["status"], "targetable": true,
+      "desc": "清除指定状态" },
+    { "effect": "conditionalBonusDamage", "params": ["status", "value"], "targetable": true,
+      "desc": "目标携带指定状态时追加基础伤害" }
+  ]
+}

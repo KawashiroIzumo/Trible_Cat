@@ -1,0 +1,37 @@
+{
+  "heroes": [
+    {
+      "id": "orange_warrior",
+      "name": "橘猫战士",
+      "role": "tank",
+      "element": "physical",
+      "maxHp": 80,
+      "passive": "passive_tank_guard",
+      "portrait": "assets/portraits/orange_cat.webp",
+      "color": "#f0a35e",
+      "order": 1
+    },
+    {
+      "id": "black_rogue",
+      "name": "黑猫刺客",
+      "role": "dps",
+      "element": "physical",
+      "maxHp": 60,
+      "passive": "passive_rogue_execute",
+      "portrait": "assets/portraits/black_cat.webp",
+      "color": "#8f7bff",
+      "order": 2
+    },
+    {
+      "id": "white_priest",
+      "name": "白猫祭司",
+      "role": "healer",
+      "element": "nature",
+      "maxHp": 60,
+      "passive": "passive_priest_heal",
+      "portrait": "assets/portraits/white_cat.webp",
+      "color": "#f4f6ff",
+      "order": 3
+    }
+  ]
+}

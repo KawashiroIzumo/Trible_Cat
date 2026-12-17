@@ -1,0 +1,28 @@
+{
+  "passives": [
+    {
+      "id": "passive_tank_guard",
+      "name": "硬壳",
+      "trigger": "beforeDamageTaken",
+      "condition": { "firstHitThisTurn": true },
+      "effects": [ { "op": "add", "value": -2 } ],
+      "desc": "每回合首次受到的伤害 -2"
+    },
+    {
+      "id": "passive_rogue_execute",
+      "name": "收割",
+      "trigger": "beforeDealDamage",
+      "condition": { "targetHpBelowPct": 0.5 },
+      "effects": [ { "op": "add", "value": 3 } ],
+      "desc": "对生命低于 50% 的目标伤害 +3"
+    },
+    {
+      "id": "passive_priest_heal",
+      "name": "祷言",
+      "trigger": "beforeHeal",
+      "condition": { "selfAlive": true },
+      "effects": [ { "op": "add", "value": 2 } ],
+      "desc": "存活时治疗效果 +2"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "masterVolume": 0.9,
+  "muted": false,
+  "bgm": {
+    "file": "maou_bgm_fantasy03.ogg",
+    "volume": 0.22
+  },
+  "sfx": {
+    "ui:click": { "file": "sfx-ui-click.mp3", "volume": 0.5 },
+    "card:play": { "file": "sfx-card-play.mp3", "volume": 0.7 },
+    "damage:hit": { "file": "sfx-hit.mp3", "volume": 0.75 },
+    "damage:strong": { "file": "sfx-hit-strong.mp3", "volume": 0.85 },
+    "heal": { "file": "sfx-heal.mp3", "volume": 0.65 },
+    "shield": { "file": "sfx-shield.mp3", "volume": 0.65 },
+    "shield:block": { "file": "sfx-shield-block.mp3", "volume": 0.7 },
+    "burn": { "file": "sfx-burn.mp3", "volume": 0.7 },
+    "turn:start": { "file": "sfx-turn-start.mp3", "volume": 0.55 },
+    "intent:charge": { "file": "sfx-intent-charge.mp3", "volume": 0.65 },
+    "card:burned": { "file": "sfx-hand-burn.mp3", "volume": 0.55 },
+    "win": { "file": "sfx-win.mp3", "volume": 0.85 },
+    "lose": { "file": "sfx-lose.mp3", "volume": 0.85 }
+  }
+}

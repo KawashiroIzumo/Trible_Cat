@@ -1,0 +1,37 @@
+{
+  "intents": [
+    {
+      "id": "intent_attack_20",
+      "name": "普攻",
+      "type": "attack",
+      "damage": 44,
+      "chargedDamage": null,
+      "target": "highestHp",
+      "buff": null,
+      "icon": "intent-attack",
+      "telegraph": "对当前生命最高的猫造成 44 伤害"
+    },
+    {
+      "id": "intent_charge",
+      "name": "蓄力",
+      "type": "charge",
+      "damage": 0,
+      "chargedDamage": null,
+      "target": "none",
+      "buff": { "chargeNextHeavy": true },
+      "icon": "intent-charge",
+      "telegraph": "本回合不造成伤害；下回合重击 +50%"
+    },
+    {
+      "id": "intent_heavy_30",
+      "name": "重击",
+      "type": "attack",
+      "damage": 60,
+      "chargedDamage": 90,
+      "target": "lowestHp",
+      "buff": null,
+      "icon": "intent-heavy",
+      "telegraph": "对当前生命最低的猫造成 60 伤害（蓄力后 90）"
+    }
+  ]
+}

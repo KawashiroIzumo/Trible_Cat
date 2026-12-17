@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>模拟控制台 · 猫咪英雄</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0; padding: 24px;
+      background: #0b1020; color: #e8ecf6;
+      font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      font-size: 14px; line-height: 1.6;
+    }
+    main { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    h1 { margin: 0; font-size: 20px; }
+    .hint { margin: 0; color: #8b96ad; font-size: 13px; }
+    .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    label { display: flex; gap: 6px; align-items: center; font-size: 13px; color: #8b96ad; }
+    select, input, button {
+      font: inherit; font-size: 13px; color: #e8ecf6;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+      border-radius: 8px; min-height: 34px; padding: 0 10px;
+    }
+    button { cursor: pointer; }
+    button.primary { background: #ffb347; border-color: #ffb347; color: #161000; font-weight: 600; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .metric { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 10px 12px; }
+    .metric .k { font-size: 12px; color: #8b96ad; }
+    .metric .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.08); font-variant-numeric: tabular-nums; }
+    th { color: #8b96ad; font-weight: 600; }
+    .win { color: #66e38f; } .lose { color: #ff6b6b; } .timeout { color: #ff9f45; }
+    pre { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 12px; overflow: auto; font-size: 12px; }
+    .status { font-size: 12px; color: #8b96ad; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>自动模拟控制台</h1>
+    <p class="hint">不渲染战斗界面，直接驱动 BattleEngine；用于 20 / 200 局胜率与回合数验证（开发文档第 6 章）。</p>
+
+    <div class="controls">
+      <label>局数
+        <select id="runs"><option value="20">20</option><option value="200">200</option></select>
+      </label>
+      <label>起始种子 <input id="seedStart" type="number" value="1" style="width:96px" /></label>
+      <label>策略
+        <select id="policy">
+          <option value="greedy">greedy</option>
+          <option value="random">random</option>
+        </select>
+      </label>
+      <button class="primary" id="run">开始模拟</button>
+      <button id="copy">复制 JSON</button>
+      <span class="status" id="status">正在读取配置…</span>
+    </div>
+
+    <div class="metrics" id="metrics"></div>
+    <div style="overflow:auto"><table id="detail"><thead><tr>
+      <th>种子</th><th>结果</th><th>回合</th><th>Boss HP</th><th>我方 HP</th><th>造成</th><th>承受</th><th>出牌</th>
+    </tr></thead><tbody></tbody></table></div>
+    <pre id="json" hidden></pre>
+  </main>
+
+  <script type="module">
+    import { loadAll } from '../js/core/config-loader.js';
+    import { build } from '../js/core/registry.js';
+    import { runSimulation } from '../js/ai/autoplay.js';
+
+    const $ = (id) => document.getElementById(id);
+    let data = null;
+    let last = null;
+
+    async function init() {
+      const { raw, errors } = await loadAll('../data/');
+      if (errors.length) {
+        $('status').textContent = `配置读取失败：${errors.map((e) => e.table).join('、')}`;
+        return;
+      }
+      const result = build(raw);
+      if (!result.ok) {
+        $('status').textContent = `配置校验未通过（${result.errors.length} 处），请回主页面查看错误页`;
+        return;
+      }
+      data = result.data;
+      $('runs').value = String(data.simulation.runs);
+      $('seedStart').value = String(data.simulation.seedStart);
+      $('policy').value = data.simulation.policy;
+      $('status').textContent = `配置就绪：Boss ${data.monsters[0].maxHp} HP · 牌库 ${data.deck.cards.length} 张`;
+    }
+
+    function render(summary) {
+      const pct = (summary.winRate * 100).toFixed(0);
+      $('metrics').innerHTML = [
+        ['胜率', `${pct}%`],
+        ['胜 / 负 / 超时', `${summary.wins} / ${summary.losses} / ${summary.timeouts}`],
+        ['平均回合', summary.avgTurns],
+        ['平均剩余总血', summary.avgAllyHp],
+        ['平均造成伤害', summary.avgDealt],
+        ['平均出牌', summary.avgPlayed],
+        ['最常用卡', summary.topCards.map((c) => `${c.card}×${c.count}`).join(' · ')]
+      ].map(([k, v]) => `<div class="metric"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+
+      $('detail').tBodies[0].innerHTML = summary.details.map((game) => `<tr>
+        <td>${game.seed}</td>
+        <td class="${game.result}">${game.result}</td>
+        <td>${game.turns}</td>
+        <td>${game.bossHp}</td>
+        <td>${game.allyHp}</td>
+        <td>${game.dealt}</td>
+        <td>${game.taken}</td>
+        <td>${game.cardsPlayed}</td>
+      </tr>`).join('');
+
+      const json = JSON.stringify({
+        runs: summary.runs,
+        seedStart: summary.seedStart,
+        policy: summary.policy,
+        winRate: summary.winRate,
+        wins: summary.wins,
+        losses: summary.losses,
+        timeouts: summary.timeouts,
+        avgTurns: summary.avgTurns,
+        avgAllyHp: summary.avgAllyHp,
+        avgDealt: summary.avgDealt,
+        topCards: summary.topCards
+      }, null, 2);
+      $('json').textContent = json;
+      $('json').hidden = false;
+      $('status').textContent = `完成：${summary.runs} 局，胜率 ${pct}%`;
+    }
+
+    $('run').addEventListener('click', () => {
+      if (!data) return;
+      const options = {
+        runs: Number($('runs').value),
+        seedStart: Number($('seedStart').value),
+        policy: $('policy').value
+      };
+      $('status').textContent = '模拟中…';
+      setTimeout(() => {
+        last = runSimulation(data, options);
+        render(last);
+      }, 0);
+    });
+
+    $('copy').addEventListener('click', async () => {
+      if (!last) return;
+      try {
+        await navigator.clipboard.writeText($('json').textContent);
+        $('status').textContent = 'JSON 已复制';
+      } catch (err) {
+        $('status').textContent = '复制失败，请手动选中下方 JSON';
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
