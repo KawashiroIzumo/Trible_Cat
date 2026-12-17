@@ -472,6 +472,17 @@ export class BattleView {
 
     const logEl = this.el.querySelector('.log');
     if (logEl && !this.logCollapsed) logEl.scrollTop = logEl.scrollHeight;
+    // 图片加载失败时保留版面：隐藏破图，给容器一个占位底，避免整屏空白
+    this.el.querySelectorAll('img').forEach((img) => {
+      img.addEventListener(
+        'error',
+        () => {
+          img.classList.add('img-broken');
+          if (img.parentElement) img.parentElement.classList.add('img-fallback');
+        },
+        { once: true }
+      );
+    });
     requestAnimationFrame(() => {
       this.layoutFan();
       this.flushFx();

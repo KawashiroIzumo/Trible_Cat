@@ -446,6 +446,19 @@
 .result-rows > div { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); }
 .result-rows b { color: var(--text); font-variant-numeric: tabular-nums; }
 
+/* 图片缺失兜底：隐藏破图，用元素色或中性底代替，版面不塌 */
+img.img-broken { visibility: hidden; }
+.boss-portrait, .hero-top { position: relative; }
+.boss-portrait.img-fallback,
+.hero-top.img-fallback,
+.card.img-fallback {
+  background: linear-gradient(140deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02));
+  border-radius: var(--radius);
+}
+.card.img-fallback {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--el, #c9d2e3) 32%, #0b1020), #0b1020);
+}
+
 @media (max-width: 560px) {
   .battle { min-height: calc(100dvh - 40px); gap: 8px; }
   .tb-title { font-size: 15px; }
