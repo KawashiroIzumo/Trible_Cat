@@ -2,6 +2,9 @@
 *.zip
 三猫试炼-demo.zip
 
+# 解压后的验证副本（本地测试用，不入库）
+三猫试炼-demo/
+
 # 系统与编辑器
 Thumbs.db
 .DS_Store
