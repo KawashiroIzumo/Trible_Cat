@@ -1,71 +1,3665 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="color-scheme" content="dark" />
-  <title>猫咪英雄·三回合试炼</title>
-  <link rel="stylesheet" href="./css/base.css" />
-  <link rel="stylesheet" href="./css/battle.css" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>猫咪英雄·三回合试炼</title>
+<style>
+/* base.css —— 变量默认值、重置、布局骨架、错误页与启动面板
+   变量由 js/main.js 的 applyPresentation 用 data/presentation.json 覆盖。 */
+
+:root {
+  /* theme */
+  --bg-top: #0b1020;
+  --bg-bottom: #1a2340;
+  --accent: #ffb347;
+  --text: #e8ecf6;
+  --muted: #8b96ad;
+  --card-radius: 10px;
+  --font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* layout */
+  --card-width: 104px;
+  --card-height: 148px;
+  --hand-gap: 10px;
+  --portrait-size: 56px;
+  --log-height: 96px;
+  --hand-max-slots: 8;
+  /* timing */
+  --card-fly: 180ms;
+  --damage-float: 620ms;
+  --turn-banner: 700ms;
+  --intent-refresh: 400ms;
+  --auto-end-delay: 250ms;
+  /* floatColors */
+  --float-damage: #ff6b6b;
+  --float-heal: #66e38f;
+  --float-shield: #7fc7ff;
+  --float-burn: #ff9f45;
+  --float-crit: #ffd34d;
+  /* effects */
+  --fx-screen-shake: 1;
+  --fx-shake-px: 4px;
+  --fx-card-hover-lift: 10px;
+  /* 内部令牌 */
+  --danger: #ff6b6b;
+  --surface: rgba(255, 255, 255, .045);
+  --surface-strong: rgba(255, 255, 255, .08);
+  --line: rgba(255, 255, 255, .1);
+  --radius: 10px;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html,
+body { height: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text);
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+#app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding:
+    max(20px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+h1,
+h2,
+p,
+ul { margin: 0; }
+
+/* ---------- M1 启动面板（M2 接入战斗后替换） ---------- */
+.boot {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.boot-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+.boot-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.boot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.boot-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.boot-card h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .04em;
+}
+
+.boot-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.boot-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.boot-list .k { color: var(--muted); }
+.boot-list .v { font-variant-numeric: tabular-nums; }
+
+.boot-portraits {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.boot-portraits figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 72px;
+}
+
+.boot-portraits img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--surface-strong);
+}
+
+.boot-portraits figcaption {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.3;
+}
+
+.boot-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- 配置错误页 ---------- */
+.error-view {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.error-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.error-desc {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.error-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.error-table th,
+.error-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.error-table th {
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface-strong);
+  white-space: nowrap;
+}
+
+.error-table tr:last-child td { border-bottom: 0; }
+
+.error-table td.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.error-table td.msg { color: var(--danger); }
+
+.error-hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.error-hint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--surface-strong);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+@media (max-width: 560px) {
+  .error-table td.mono { white-space: normal; }
+}
+
+/* battle.css —— 标题界面与战斗界面（M4 初版，动画留给 M6） */
+
+/* ---------- 标题界面 ---------- */
+.title-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  padding: 40px 0;
+}
+
+.title-logo {
+  font-size: clamp(34px, 8vw, 64px);
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--accent);
+  line-height: 1.1;
+}
+
+.title-sub {
+  font-size: 14px;
+  color: var(--muted);
+  letter-spacing: .16em;
+}
+
+.title-btn {
+  min-height: 52px;
+  padding: 0 40px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #161000;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+
+.title-btn:hover { filter: brightness(.94); }
+.title-btn:active { transform: translateY(1px); }
+
+.title-tips {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.title-seed {
+  font-size: 12px;
+  color: var(--muted);
+  opacity: .7;
+}
+
+/* ---------- 战斗界面 ---------- */
+.battle {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(88px, 1fr) auto auto;
+  gap: 10px;
+  min-height: calc(100dvh - 40px);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tb-title { font-size: 16px; font-weight: 600; }
+.tb-sub { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 8px; }
+.tb-meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.boss-area {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+}
+
+.boss-portrait img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  display: block;
+}
+
+.boss-main { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.boss-name { font-size: 15px; font-weight: 600; }
+.boss-hp { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.intent { font-size: 12px; color: var(--float-crit); }
+.elem-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.chip {
+  font-size: 11px;
+  line-height: 1.75;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--el, var(--line));
+  color: var(--el, var(--muted));
+  white-space: nowrap;
+}
+
+.chip.neutral { color: var(--muted); border-color: var(--line); }
+.chart-btn { margin-left: auto; }
+
+.bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  overflow: hidden;
+}
+
+.bar > i { display: block; height: 100%; transition: width .18s linear; }
+
+.heroes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+.hero-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hero-card.dead { opacity: .4; }
+
+.hero-card.targetable {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  cursor: pointer;
+}
+
+.hero-top { display: flex; align-items: center; gap: 8px; }
+.hero-top img { width: var(--portrait-size); height: var(--portrait-size); object-fit: contain; display: block; }
+.hero-name { font-size: 13px; font-weight: 600; }
+.hero-role { font-size: 11px; color: var(--muted); }
+.hero-passive { font-size: 11px; color: var(--muted); }
+.hero-tags { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; }
+
+.tag {
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  line-height: 1.6;
+}
+
+.tag.shield { color: var(--float-shield); }
+.tag.burn { color: var(--float-burn); }
+
+.log-panel { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.log-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.log-title { font-size: 12px; color: var(--muted); letter-spacing: .08em; }
+.log-panel.collapsed .log { display: none; }
+
+.log {
+  flex: 1 1 auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted);
+  min-height: 88px;
+}
+
+.log-line { white-space: pre-wrap; word-break: break-word; }
+.log-line b { color: var(--text); font-weight: 600; }
+
+.hand {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0;
+  overflow: visible;
+  min-width: 0;
+  padding: 34px 6px 10px;
+  min-height: calc(var(--card-height) + 50px);
+}
+
+/* 4 张起叠压；叠压量由 battle-view 按容器宽度实测后写入 --fan-overlap */
+.hand.dense .card { margin-left: calc(-1 * var(--fan-overlap, 18%)); }
+.hand.dense .card:first-child { margin-left: 0; }
+
+/* ---------- 卡面：210×297 PNG 整卡美术 + 坐标叠加文字 ---------- */
+.card {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--card-width);
+  aspect-ratio: 210 / 297;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  border-radius: var(--card-radius);
+  overflow: hidden;
+  cursor: pointer;
+  font-family: inherit;
+  color: #fff;
+  text-align: left;
+  transform-origin: 50% 100%;
+  transform: rotate(var(--rot, 0deg)) translateY(var(--lift, 0px));
+  z-index: var(--z, 1);
+  transition: transform .16s ease, filter .12s ease;
+}
+
+.card-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.card:hover {
+  transform: rotate(0deg) translateY(-16px) scale(1.04);
+  z-index: 50;
+}
+
+.card.disabled { cursor: not-allowed; filter: grayscale(.7) brightness(.62); }
+.card.disabled:hover { transform: rotate(var(--rot, 0deg)) translateY(var(--lift, 0px)); z-index: var(--z, 1); }
+
+.card.pending {
+  transform: rotate(0deg) translateY(-16px) scale(1.04);
+  z-index: 60;
+  box-shadow: inset 0 0 0 2px var(--accent), 0 0 14px rgba(255, 179, 71, .45);
+}
+
+.card-cost,
+.card-name,
+.card-desc,
+.card-el,
+.card-mult {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  color: #fff;
+  line-height: 1.25;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-shadow:
+    0.05em 0.05em 0 #000, -0.05em -0.05em 0 #000, 0.05em -0.05em 0 #000, -0.05em 0.05em 0 #000,
+    0 0.12em 0.14em rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
+
+/* 费用：卡面坐标 (27, 24)，居中，字号 20 */
+.card-cost {
+  left: 12.857%;
+  top: 8.081%;
+  transform: translate(-50%, -50%);
+  width: 26%;
+  font-size: clamp(11px, calc(var(--card-width) * 0.0952), 22px);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* 名称：卡面坐标 (78, 24)，左对齐，宽 78 */
+.card-name {
+  left: 37.143%;
+  top: 8.081%;
+  transform: translateY(-50%);
+  width: 58%;
+  font-size: clamp(10px, calc(var(--card-width) * 0.082), 19px);
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 文本：卡面坐标 (20, 172)，左对齐，右下留边自动换行 */
+.card-desc {
+  left: 9.524%;
+  top: 57.912%;
+  width: 82%;
+  max-height: 36%;
+  overflow: hidden;
+  font-size: clamp(8px, calc(var(--card-width) * 0.072), 14px);
+  font-weight: 500;
+  text-align: left;
+}
+
+.card-el,
+.card-mult {
+  bottom: 2.4%;
+  font-size: clamp(8px, calc(var(--card-width) * 0.052), 11px);
+  font-weight: 600;
+  line-height: 1.6;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(6, 10, 20, .62);
+}
+
+.card-el {
+  left: 7.6%;
+  border: 1px solid var(--el, rgba(255, 255, 255, .4));
+  color: var(--el, #fff);
+}
+
+.card-mult {
+  right: 6.6%;
+  color: var(--float-crit);
+  border: 1px solid rgba(255, 211, 77, .5);
+  font-variant-numeric: tabular-nums;
+}
+
+
+.actionbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.energy { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pile { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.spacer-hint { font-size: 12px; color: var(--accent); }
+
+.btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.btn:hover { filter: brightness(1.08); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; filter: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #161000; font-weight: 600; }
+.btn.small { min-height: 32px; padding: 0 10px; font-size: 12px; }
+
+.hero-hp { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- 元素克制表 ---------- */
+.chart-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 16, .78);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 30;
+}
+
+.chart-panel {
+  width: min(92vw, 420px);
+  background: var(--bg-top);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chart-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chart-title { font-size: 15px; font-weight: 600; }
+.chart-hint { font-size: 12px; color: var(--muted); }
+
+.chart-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table th,
+.chart-table td {
+  padding: 6px 4px;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+
+.chart-table thead th { font-size: 12px; font-weight: 600; }
+.chart-table tbody th { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chart-table .corner { border: none; }
+.chart-table .strong { color: #ff9a5c; background: rgba(255, 107, 61, .12); }
+.chart-table .weak { color: #9aa6bd; background: rgba(139, 150, 173, .10); }
+.chart-table .neutral { color: var(--text); }
+.chart-table .boss-col { box-shadow: inset 0 0 0 1px var(--accent); background: rgba(255, 179, 71, .10); }
+.boss-flag { display: block; font-size: 9px; font-weight: 400; color: var(--accent); }
+
+.chart-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.chart-note .legend.strong { color: #ff9a5c; }
+.chart-note .legend.weak { color: #9aa6bd; }
+.chart-note .legend.neutral { color: var(--text); }
+
+/* ---------- 结算 ---------- */
+.result-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 16, .82);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 20;
+}
+
+.result-panel {
+  width: min(420px, 92vw);
+  background: var(--bg-top);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.result-title { font-size: 22px; font-weight: 700; color: var(--accent); }
+.result-note { font-size: 12px; color: var(--muted); }
+
+.result-rows { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.result-rows > div { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); }
+.result-rows b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 560px) {
+  .battle { min-height: calc(100dvh - 40px); gap: 8px; }
+  .tb-title { font-size: 15px; }
+  .tb-meta { font-size: 11px; }
+  .boss-area { padding: 8px 10px; gap: 10px; }
+  .boss-portrait img { width: 64px; height: 64px; }
+  .boss-name { font-size: 14px; }
+  .intent { font-size: 11px; line-height: 1.5; }
+  .chip { font-size: 10px; padding: 0 5px; }
+  .heroes { gap: 6px; }
+  .hero-card { padding: 8px 6px; gap: 4px; }
+  .hero-top { gap: 6px; }
+  .hero-top img { width: 36px; height: 36px; }
+  .hero-name { font-size: 12px; }
+  .hero-role { font-size: 10px; }
+  .hero-hp, .hero-tags { font-size: 10px; }
+  .log { min-height: 72px; }
+  /* 战报折叠时把手牌行撑满剩余高度，避免中间留大块空白 */
+  .battle.log-collapsed { grid-template-rows: auto auto auto auto 1fr auto; }
+  /* 触控热区 ≥ 44px */
+  .btn, .btn.small { min-height: 44px; }
+  .card { width: 92px; }
+  .chart-table th, .chart-table td { padding: 5px 2px; }
+  .chart-table { font-size: 11px; }
+}
+
+/* ---------------- M6：背景 / 图标 / 飘字 / 震屏 / 横幅 ---------------- */
+
+.battle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('assets/bg/battle-bg.svg') center / cover no-repeat;
+  opacity: .15;
+  pointer-events: none;
+  border-radius: var(--radius);
+  z-index: 0;
+}
+
+.battle > header,
+.battle > .boss-area,
+.battle > .heroes,
+.battle > .log-panel,
+.battle > .hand,
+.battle > .actionbar { position: relative; z-index: 1; }
+
+/* 图标统一尺寸，颜色全部跟随 currentColor */
+.icon { width: 16px; height: 16px; flex: 0 0 auto; vertical-align: -3px; }
+.inline-icon { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; color: var(--muted); }
+.btn .icon { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
+.icon-btn { padding: 0 9px; }
+.icon-btn.muted { opacity: .45; }
+.intent-icon { width: 20px; height: 20px; color: var(--accent); vertical-align: -4px; margin-right: 6px; }
+.intent { display: flex; align-items: flex-start; gap: 2px; }
+.energy .inline-icon { color: var(--accent); }
+
+/* 飘字层：坐标由 animator 按目标元素实测写入 */
+.fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.float {
+  position: absolute;
+  transform: translate(-50%, 0);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .65);
+  animation: float-up var(--damage-float, 700ms) cubic-bezier(.2, .8, .3, 1) forwards;
+}
+
+.float-dmg { color: var(--float-damage, #ffe1a8); }
+.float-hurt { color: var(--float-hurt, #ff8095); }
+.float-heal { color: var(--float-heal, #8ef0a5); }
+.float-shield { color: var(--float-shield, #8fc7ff); }
+.float-block { color: var(--float-block, #c9d2e3); font-size: 14px; }
+.float-burn { color: var(--float-burn, #ffab6b); font-size: 15px; }
+
+@keyframes float-up {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(.86); }
+  18% { opacity: 1; transform: translate(-50%, -4px) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, -52px) scale(1); }
+}
+
+.shake-light { animation: shake-light 320ms ease-in-out; }
+@keyframes shake-light {
+  25% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
+
+.shake-strong { animation: shake-strong 340ms ease-in-out; }
+@keyframes shake-strong {
+  15% { transform: translate(-6px, 2px); }
+  35% { transform: translate(6px, -2px); }
+  55% { transform: translate(-4px, 1px); }
+  75% { transform: translate(4px, -1px); }
+}
+
+.banner {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  z-index: 6;
+  transform: translate(-50%, -50%) scale(.9);
+  padding: 9px 26px;
+  border-radius: 999px;
+  background: rgba(10, 14, 28, .8);
+  border: 1px solid rgba(255, 255, 255, .14);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.banner-combo { color: var(--accent); border-color: rgba(255, 179, 71, .45); }
+
+.intent.pulse { animation: intent-pulse var(--intent-refresh, 320ms) ease-out; }
+@keyframes intent-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 179, 71, .45); }
+  100% { box-shadow: 0 0 0 12px rgba(255, 179, 71, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float { animation-duration: 1ms; }
+  .shake-light, .shake-strong, .intent.pulse { animation: none; }
+}
+
+</style>
 </head>
 <body>
-  <div id="app"></div>
-  <noscript>
-    <p style="max-width:600px;margin:60px auto;color:#e8ecf6;font:14px/1.7 system-ui,sans-serif">
-      这个页面需要 JavaScript 才能运行，请在浏览器设置中开启后刷新。
-    </p>
-  </noscript>
-  <script>
-    /* 启动兜底：把「黑屏」变成可读的失败原因，方便用户与排查者一眼定位 */
-    (function () {
-      var app = document.getElementById('app');
-      function fail(html) {
-        if (!app) return;
-        app.innerHTML =
-          '<div style="max-width:640px;margin:60px auto;padding:0 20px;font:14px/1.8 system-ui,-apple-system,sans-serif;color:#e8ecf6">' +
-          '<h2 style="color:#ff6b6b;font-size:18px;font-weight:600;margin:0 0 12px">启动失败</h2>' +
-          '<p style="color:#8b96ad;margin:0 0 12px;word-break:break-word">' + html + '</p>' +
-          '<p style="color:#6b768c;font-size:12px;margin:0">按 F12 打开控制台可以看到完整错误。</p>' +
-          '</div>';
+<div id="app"></div>
+<noscript>
+  <p style="max-width:600px;margin:60px auto;color:#e8ecf6;font:14px/1.7 system-ui,sans-serif">
+    这个页面需要 JavaScript，请在浏览器设置中开启后刷新。
+  </p>
+</noscript>
+<script>
+/* 启动兜底：任何失败都写成可读文案，而不是黑屏 */
+(function () {
+  var app = document.getElementById('app');
+  window.__cdFail = function (html) {
+    if (!app || window.__cdBooted) return;
+    app.innerHTML =
+      '<div style="max-width:640px;margin:60px auto;padding:0 20px;font:14px/1.8 system-ui,-apple-system,sans-serif;color:#e8ecf6">' +
+      '<h2 style="color:#ff6b6b;font-size:18px;font-weight:600;margin:0 0 12px">启动失败</h2>' +
+      '<p style="color:#8b96ad;margin:0 0 12px;word-break:break-word">' + html + '</p>' +
+      '<p style="color:#6b768c;font-size:12px;margin:0">按 F12 打开控制台可以看到完整错误。</p></div>';
+  };
+  window.addEventListener('error', function (event) {
+    var el = event && event.target;
+    if (el && el.tagName === 'SCRIPT') window.__cdFail('脚本加载失败：' + (el.src || '未知地址'));
+    else if (event && event.message) window.__cdFail(event.message);
+  }, true);
+  window.addEventListener('unhandledrejection', function (event) {
+    var reason = event && event.reason;
+    window.__cdFail('未捕获的异步错误：' + ((reason && reason.message) || reason));
+  });
+  setTimeout(function () {
+    if (!document.querySelector('.title-screen, .battle, .error-view')) {
+      window.__cdFail('启动超时（4 秒内没有渲染出界面）。');
+    }
+  }, 4000);
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var __INLINE_DATA = {
+    "rules": {
+  "energyPerTurn": 3,
+  "startHandSize": 5,
+  "drawPerTurn": 2,
+  "skipDrawOnFirstTurn": true,
+  "handLimit": 8,
+  "maxTurns": 10,
+  "comboStartIndex": 3,
+  "comboBonus": 5,
+  "shieldCap": 30,
+  "damageVariance": [0.95, 1.05],
+  "rounding": "round",
+  "burnTicksShield": true,
+  "seed": 20261215,
+  "randomizeSeedOnRestart": false,
+  "confirmEndTurnWithEnergy": false,
+  "logLimit": 200,
+  "deckId": "starter"
+},
+    "elements": {
+  "multipliers": { "strong": 1.5, "weak": 0.75, "neutral": 1.0 },
+  "elements": [
+    { "id": "fire",     "name": "火",   "color": "#ff6b3d", "icon": "el-fire",   "strongAgainst": "wind"  },
+    { "id": "wind",     "name": "风",   "color": "#6fe3c3", "icon": "el-wind",   "strongAgainst": "water" },
+    { "id": "water",    "name": "水",   "color": "#59a8ff", "icon": "el-water",  "strongAgainst": "fire"  },
+    { "id": "nature",   "name": "自然", "color": "#6fdc8c", "icon": "el-nature", "strongAgainst": null    },
+    { "id": "physical", "name": "物理", "color": "#c9d2e3", "icon": "el-phys",   "strongAgainst": null    }
+  ]
+},
+    "heroes": {
+  "heroes": [
+    {
+      "id": "orange_warrior",
+      "name": "橘猫战士",
+      "role": "tank",
+      "element": "physical",
+      "maxHp": 80,
+      "passive": "passive_tank_guard",
+      "portrait": "assets/portraits/orange_cat.webp",
+      "color": "#f0a35e",
+      "order": 1
+    },
+    {
+      "id": "black_rogue",
+      "name": "黑猫刺客",
+      "role": "dps",
+      "element": "physical",
+      "maxHp": 60,
+      "passive": "passive_rogue_execute",
+      "portrait": "assets/portraits/black_cat.webp",
+      "color": "#8f7bff",
+      "order": 2
+    },
+    {
+      "id": "white_priest",
+      "name": "白猫祭司",
+      "role": "healer",
+      "element": "nature",
+      "maxHp": 60,
+      "passive": "passive_priest_heal",
+      "portrait": "assets/portraits/white_cat.webp",
+      "color": "#f4f6ff",
+      "order": 3
+    }
+  ]
+},
+    "passives": {
+  "passives": [
+    {
+      "id": "passive_tank_guard",
+      "name": "硬壳",
+      "trigger": "beforeDamageTaken",
+      "condition": { "firstHitThisTurn": true },
+      "effects": [ { "op": "add", "value": -2 } ],
+      "desc": "每回合首次受到的伤害 -2"
+    },
+    {
+      "id": "passive_rogue_execute",
+      "name": "收割",
+      "trigger": "beforeDealDamage",
+      "condition": { "targetHpBelowPct": 0.5 },
+      "effects": [ { "op": "add", "value": 3 } ],
+      "desc": "对生命低于 50% 的目标伤害 +3"
+    },
+    {
+      "id": "passive_priest_heal",
+      "name": "祷言",
+      "trigger": "beforeHeal",
+      "condition": { "selfAlive": true },
+      "effects": [ { "op": "add", "value": 2 } ],
+      "desc": "存活时治疗效果 +2"
+    }
+  ]
+},
+    "monsters": {
+  "monsters": [
+    {
+      "id": "rat_king",
+      "name": "机械鼠王",
+      "element": "wind",
+      "maxHp": 267,
+      "intentCycle": ["intent_attack_20", "intent_charge", "intent_heavy_30"],
+      "passive": null,
+      "portrait": "assets/portraits/mouse_king.webp",
+      "color": "#7de0c3"
+    }
+  ]
+},
+    "intents": {
+  "intents": [
+    {
+      "id": "intent_attack_20",
+      "name": "普攻",
+      "type": "attack",
+      "damage": 44,
+      "chargedDamage": null,
+      "target": "highestHp",
+      "buff": null,
+      "icon": "intent-attack",
+      "telegraph": "对当前生命最高的猫造成 44 伤害"
+    },
+    {
+      "id": "intent_charge",
+      "name": "蓄力",
+      "type": "charge",
+      "damage": 0,
+      "chargedDamage": null,
+      "target": "none",
+      "buff": { "chargeNextHeavy": true },
+      "icon": "intent-charge",
+      "telegraph": "本回合不造成伤害；下回合重击 +50%"
+    },
+    {
+      "id": "intent_heavy_30",
+      "name": "重击",
+      "type": "attack",
+      "damage": 60,
+      "chargedDamage": 90,
+      "target": "lowestHp",
+      "buff": null,
+      "icon": "intent-heavy",
+      "telegraph": "对当前生命最低的猫造成 60 伤害（蓄力后 90）"
+    }
+  ]
+},
+    "cards": {
+  "cards": [
+    {
+      "id": "claw",
+      "name": "爪击",
+      "cost": 1,
+      "element": "physical",
+      "type": "damage",
+      "target": "enemy",
+      "icon": "card-claw",
+      "art": "assets/cards/card-claw.png",
+      "desc": "造成 {dmg} 点伤害",
+      "effects": [ { "effect": "damage", "value": 12 } ]
+    },
+    {
+      "id": "iron_tail",
+      "name": "铁尾防御",
+      "cost": 1,
+      "element": "physical",
+      "type": "defense",
+      "target": "ally",
+      "icon": "card-tail",
+      "art": "assets/cards/card-iron_tail.png",
+      "desc": "获得 {shield} 点护盾（上限 30）",
+      "effects": [ { "effect": "shield", "value": 12 } ]
+    },
+    {
+      "id": "flame_claw",
+      "name": "火焰爪",
+      "cost": 2,
+      "element": "fire",
+      "type": "damage",
+      "target": "enemy",
+      "icon": "card-flame",
+      "art": "assets/cards/card-flame_claw.png",
+      "desc": "造成 {dmg} 点伤害，并施加燃烧 3 点 / 2 回合",
+      "effects": [
+        { "effect": "damage", "value": 18 },
+        { "effect": "burn", "value": 3, "turns": 2 }
+      ]
+    },
+    {
+      "id": "wind_blade",
+      "name": "风刃",
+      "cost": 1,
+      "element": "wind",
+      "type": "damage",
+      "target": "enemy",
+      "icon": "card-wind",
+      "art": "assets/cards/card-wind_blade.png",
+      "desc": "造成 {dmg} 点伤害，抽 1 张牌",
+      "effects": [
+        { "effect": "damage", "value": 10 },
+        { "effect": "draw", "value": 1 }
+      ]
+    },
+    {
+      "id": "water_veil",
+      "name": "水幕",
+      "cost": 1,
+      "element": "water",
+      "type": "defense",
+      "target": "ally",
+      "icon": "card-water",
+      "art": "assets/cards/card-water_veil.png",
+      "desc": "获得 {shield} 点护盾，并清除自身燃烧",
+      "effects": [
+        { "effect": "shield", "value": 10 },
+        { "effect": "cleanse", "status": "burn" }
+      ]
+    },
+    {
+      "id": "purr_heal",
+      "name": "治愈呼噜",
+      "cost": 1,
+      "element": "nature",
+      "type": "heal",
+      "target": "allyLowest",
+      "icon": "card-heal",
+      "art": "assets/cards/card-purr_heal.png",
+      "desc": "治疗生命最低的猫 {heal} 点",
+      "effects": [ { "effect": "heal", "value": 10 } ]
+    },
+    {
+      "id": "cat_god",
+      "name": "喵神降临",
+      "cost": 3,
+      "element": "fire",
+      "type": "damage",
+      "target": "enemy",
+      "icon": "card-catgod",
+      "art": "assets/cards/card-cat_god.png",
+      "desc": "造成 {dmg} 点伤害；目标燃烧时额外 +10",
+      "effects": [
+        { "effect": "damage", "value": 30 },
+        { "effect": "conditionalBonusDamage", "status": "burn", "value": 10 }
+      ]
+    }
+  ]
+},
+    "effects": {
+  "effects": [
+    { "effect": "damage",  "params": ["value"], "targetable": true,
+      "desc": "按公式造成伤害，吃元素倍率与连击" },
+    { "effect": "shield",  "params": ["value"], "targetable": true,
+      "desc": "增加护盾，受 shieldCap 限制" },
+    { "effect": "heal",    "params": ["value"], "targetable": true,
+      "desc": "治疗，吃治疗被动，不吃元素" },
+    { "effect": "burn",    "params": ["value", "turns"], "targetable": true,
+      "desc": "施加燃烧，每回合结算一次" },
+    { "effect": "draw",    "params": ["value"], "targetable": false,
+      "desc": "立即抽牌" },
+    { "effect": "cleanse", "params": ["status"], "targetable": true,
+      "desc": "清除指定状态" },
+    { "effect": "conditionalBonusDamage", "params": ["status", "value"], "targetable": true,
+      "desc": "目标携带指定状态时追加基础伤害" }
+  ]
+},
+    "decks": {
+  "decks": [
+    {
+      "id": "starter",
+      "name": "初始牌库",
+      "cards": [
+        { "card": "claw",       "copies": 3 },
+        { "card": "iron_tail",  "copies": 2 },
+        { "card": "flame_claw", "copies": 2 },
+        { "card": "wind_blade", "copies": 1 },
+        { "card": "water_veil", "copies": 1 },
+        { "card": "purr_heal",  "copies": 2 },
+        { "card": "cat_god",    "copies": 1 }
+      ]
+    }
+  ]
+},
+    "presentation": {
+  "theme": {
+    "bgTop": "#0b1020", "bgBottom": "#1a2340",
+    "accent": "#ffb347", "text": "#e8ecf6", "muted": "#8b96ad",
+    "cardRadius": "10px",
+    "fontFamily": "system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif"
+  },
+  "layout": {
+    "cardWidth": 150, "cardHeight": 212, "handGap": 10,
+    "portraitSize": 56, "logHeight": 96, "handMaxSlots": 8
+  },
+  "timing": {
+    "cardFly": 180, "damageFloat": 620, "turnBanner": 700,
+    "intentRefresh": 400, "autoEndDelay": 250
+  },
+  "floatColors": {
+    "damage": "#ff6b6b", "heal": "#66e38f",
+    "shield": "#7fc7ff", "burn": "#ff9f45", "crit": "#ffd34d"
+  },
+  "effects": {
+    "screenShake": true, "shakePx": 4, "cardHoverLift": 10
+  }
+},
+    "strings": {
+  "log": {
+    "battleStart": "战斗开始，{boss} 出现！",
+    "turnStart": "—— 第 {turn} 回合 ——",
+    "damage": "{actor} 对 {target} 造成 {value} 伤害（{element} ×{mult}）",
+    "shield": "{target} 获得 {value} 点护盾（{shield}/{cap}）",
+    "heal": "{target} 恢复 {value} 点生命",
+    "burn": "{target} 受到 {value} 点燃烧伤害",
+    "burnApply": "{target} 被施加燃烧 {value} 点 / {turns} 回合",
+    "burnRefresh": "{target} 的燃烧被刷新为 {value} 点 / {turns} 回合",
+    "cleanse": "{target} 的{status}被清除",
+    "shieldCap": "{target} 护盾已达上限（{cap}）",
+    "bossAct": "{boss} 使用{intent}",
+    "noEnergy": "能量不足，无法打出 {card}",
+    "noTarget": "{card} 没有有效目标",
+    "combo": "连击触发：{card} 伤害 +{value}",
+    "handBurn": "手牌已满（{limit}），{card} 被弃置",
+    "reshuffle": "牌库已空，弃牌堆洗回牌库",
+    "intent": "{boss} 下回合意图：{intent} — {detail}",
+    "win": "胜利！{boss} 被击败",
+    "lose": "失败……三只猫全部倒下",
+    "timeout": "失败……第 {maxTurns} 回合结束仍未击败 {boss}"
+  },
+  "ui": {
+    "energy": "能量 {cur}/{max}",
+    "endTurn": "结束回合",
+    "restart": "重开",
+    "turn": "回合 {cur}/{max}",
+    "deck": "牌库 {n}",
+    "discard": "弃牌 {n}",
+    "cancel": "取消",
+    "targetHint": "选择一只猫作为目标",
+    "confirmPlay": "出牌",
+    "selectedCard": "已选：{card}",
+    "logTitle": "战报",
+    "logExpand": "展开",
+    "logCollapse": "收起",
+    "soundToggle": "音效开关",
+    "elementChart": "克制关系",
+    "elementChartHint": "行 = 我方卡牌元素，列 = 目标元素",
+    "chartClose": "关闭",
+    "multiplier": "×{value}",
+    "neutral": "无克制"
+  },
+  "status": {
+    "burn": "燃烧"
+  },
+  "roles": {
+    "tank": "坦克",
+    "dps": "输出",
+    "healer": "治疗"
+  },
+  "result": {
+    "titleWin": "试炼成功",
+    "titleLose": "试炼失败",
+    "turns": "回合数",
+    "bossHp": "{boss} 剩余生命",
+    "allyHp": "我方剩余总生命",
+    "dealt": "造成总伤害",
+    "taken": "承受总伤害",
+    "cardsPlayed": "出牌数"
+  }
+},
+    "simulation": {
+  "runs": 20,
+  "policy": "greedy",
+  "seedStart": 1,
+  "stopOnLose": false
+},
+    "audio": {
+  "masterVolume": 0.9,
+  "muted": false,
+  "bgm": {
+    "file": "maou_bgm_fantasy03.ogg",
+    "volume": 0.22
+  },
+  "sfx": {
+    "ui:click": { "file": "sfx-ui-click.mp3", "volume": 0.5 },
+    "card:play": { "file": "sfx-card-play.mp3", "volume": 0.7 },
+    "damage:hit": { "file": "sfx-hit.mp3", "volume": 0.75 },
+    "damage:strong": { "file": "sfx-hit-strong.mp3", "volume": 0.85 },
+    "heal": { "file": "sfx-heal.mp3", "volume": 0.65 },
+    "shield": { "file": "sfx-shield.mp3", "volume": 0.65 },
+    "shield:block": { "file": "sfx-shield-block.mp3", "volume": 0.7 },
+    "burn": { "file": "sfx-burn.mp3", "volume": 0.7 },
+    "turn:start": { "file": "sfx-turn-start.mp3", "volume": 0.55 },
+    "intent:charge": { "file": "sfx-intent-charge.mp3", "volume": 0.65 },
+    "card:burned": { "file": "sfx-hand-burn.mp3", "volume": 0.55 },
+    "win": { "file": "sfx-win.mp3", "volume": 0.85 },
+    "lose": { "file": "sfx-lose.mp3", "volume": 0.85 }
+  }
+}
+  };
+
+  var __ICON_SPRITE = "<symbol id=\"icon-el-fire\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M12 2.4c2.9 3.8 7 6.2 7 11 0 4.1-3.1 7.8-7 7.8s-7-3.7-7-7.8c0-2.8 1.7-4.8 3.3-6.5.3 2 1 3.4 2 4.3.1-3 .7-6.2 1.7-8.8z\"/>\n  <path d=\"M12 12.4c2 2 2.8 3.4 2.8 4.9a2.8 2.8 0 0 1-5.6 0c0-1.5.8-2.9 2.8-4.9z\" fill=\"currentColor\" stroke=\"none\" opacity=\".3\"/>\n</symbol><symbol id=\"icon-el-nature\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M20.5 3.6c-9 .3-15 4.4-15 10.8 0 3.5 2.7 5.9 6 5.9 6.5 0 9-8.6 9-16.7z\"/>\n  <path d=\"M6.9 19.2c3.4-1.4 6.7-4.5 9.1-8.8\" opacity=\".55\"/>\n</symbol><symbol id=\"icon-el-phys\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M5.9 5.4c2.4 3 4 6.6 4.9 10.9\" stroke-width=\"1.3\"/>\n  <path d=\"M12 3.9c1.9 3.6 2.9 7.8 3.2 12.9\" stroke-width=\"2\"/>\n  <path d=\"M18.1 5.2c1.3 3.2 1.9 6.7 2 10.4\" stroke-width=\"1.3\"/>\n</symbol><symbol id=\"icon-el-water\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M12 2.9c3.9 4.4 6.4 7.6 6.4 10.6a6.4 6.4 0 0 1-12.8 0c0-3 2.5-6.2 6.4-10.6z\"/>\n  <path d=\"M8.5 14.7a3.6 3.6 0 0 0 2.3 3.3\" opacity=\".5\"/>\n</symbol><symbol id=\"icon-el-wind\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M17.9 7.9a2.6 2.6 0 1 1 1.8 4.5H2.8\"/>\n  <path d=\"M9.8 4.5a2 2 0 1 1 1.6 3.5H2.8\"/>\n  <path d=\"M12.7 19.5a2.6 2.6 0 1 0 1.7-4.4H2.8\"/>\n</symbol><symbol id=\"icon-intent-attack\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <circle cx=\"16\" cy=\"16\" r=\"13\" opacity=\".22\" stroke-width=\"1.5\"/>\n  <path d=\"M8.5 23.5 23 9\"/>\n  <path d=\"M13 25 25.5 12.5\" opacity=\".7\"/>\n  <path d=\"M6.5 19 19 6.5\" opacity=\".7\"/>\n</symbol><symbol id=\"icon-intent-charge\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M16 27V12\"/>\n  <path d=\"M9 18.5 16 11.5l7 7\"/>\n  <circle cx=\"16\" cy=\"6.2\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\" opacity=\".85\"/>\n  <circle cx=\"9.4\" cy=\"9.4\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\" opacity=\".5\"/>\n  <circle cx=\"22.6\" cy=\"9.4\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\" opacity=\".5\"/>\n</symbol><symbol id=\"icon-intent-heavy\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M16 4.5v13\"/>\n  <path d=\"M9.2 12.5 16 19.5l6.8-7\"/>\n  <path d=\"M7 25.5h18\" opacity=\".45\" stroke-width=\"2\"/>\n  <path d=\"M10.5 29h11\" opacity=\".22\" stroke-width=\"1.6\"/>\n</symbol><symbol id=\"icon-ui-burn\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M12 2.6c3.1 3.7 6.2 6.2 6.2 10.3A6.2 6.2 0 0 1 5.8 12.9c0-2.3 1.2-4 2.7-5.2.3 1.2 1 2 1.9 2.4.6-2.6 1-5.1 1.6-7.5Z\"/>\n  <path d=\"M12 20.4a3.1 3.1 0 0 0 3.1-3.1c0-1.7-1.6-2.7-3.1-4.6-1.5 1.9-3.1 2.9-3.1 4.6a3.1 3.1 0 0 0 3.1 3.1Z\" fill=\"currentColor\" stroke=\"none\" opacity=\".42\"/>\n</symbol><symbol id=\"icon-ui-close\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\">\n  <path d=\"M6.4 6.4 17.6 17.6M17.6 6.4 6.4 17.6\"/>\n</symbol><symbol id=\"icon-ui-combo\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M3.8 7.6 9 12l-5.2 4.4\"/>\n  <path d=\"M11 7.6 16.2 12 11 16.4\"/>\n  <circle cx=\"19.6\" cy=\"6.4\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\" opacity=\".7\"/>\n</symbol><symbol id=\"icon-ui-deck\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <rect x=\"7.5\" y=\"2.8\" width=\"9\" height=\"13.5\" rx=\"1.6\" opacity=\".38\"/>\n  <rect x=\"5\" y=\"4.6\" width=\"9\" height=\"13.5\" rx=\"1.6\" opacity=\".65\"/>\n  <rect x=\"2.5\" y=\"6.4\" width=\"9\" height=\"13.5\" rx=\"1.6\"/>\n</symbol><symbol id=\"icon-ui-discard\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <rect x=\"6\" y=\"2.6\" width=\"12\" height=\"8.4\" rx=\"1.6\" opacity=\".45\" transform=\"rotate(-8 12 6.8)\"/>\n  <path d=\"M12 12.6v6\"/>\n  <path d=\"M9.2 16 12 19.2 14.8 16\"/>\n  <path d=\"M4.6 21.4h14.8\" opacity=\".45\"/>\n</symbol><symbol id=\"icon-ui-energy\" viewBox=\"0 0 24 24\" fill=\"currentColor\">\n  <path d=\"M14.2 1.8 5 13.6h5.1L8.6 22.2 19.4 9.4h-5.4l.2-7.6Z\"/>\n</symbol><symbol id=\"icon-ui-log-toggle\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M3.6 7h11M3.6 12h11M3.6 17h7\" opacity=\".6\"/>\n  <path d=\"M17.4 8.6 20.8 12l-3.4 3.4\"/>\n</symbol><symbol id=\"icon-ui-passive\" viewBox=\"0 0 24 24\" fill=\"currentColor\">\n  <path d=\"M11 2.4c.9 4.7 2.8 6.6 7.5 7.5-4.7.9-6.6 2.8-7.5 7.5-.9-4.7-2.8-6.6-7.5-7.5 4.7-.9 6.6-2.8 7.5-7.5Z\" opacity=\".9\"/>\n  <circle cx=\"18.2\" cy=\"17.8\" r=\"2.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" opacity=\".55\"/>\n</symbol><symbol id=\"icon-ui-restart\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M20.2 12a8.2 8.2 0 1 1-2.6-6\"/>\n  <path d=\"M20.4 3.6v5.2h-5.2\"/>\n</symbol><symbol id=\"icon-ui-shield\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M12 2.4 4.6 5.2v6.1c0 4.9 3.1 8.5 7.4 10 4.3-1.5 7.4-5.1 7.4-10V5.2L12 2.4Z\"/>\n  <path d=\"M12 6.8v11\" opacity=\".38\"/>\n  <path d=\"M8.4 11.6h7.2\" opacity=\".38\"/>\n</symbol><symbol id=\"icon-ui-sound\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M3.6 9.4h3.1L11 5.6v12.8L6.7 14.6H3.6z\"/>\n  <path d=\"M14.6 9.2a4 4 0 0 1 0 5.6\" opacity=\".75\"/>\n  <path d=\"M17.6 6.6a8 8 0 0 1 0 10.8\" opacity=\".45\"/>\n</symbol><symbol id=\"icon-ui-swipe\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M4 12h5.2\" opacity=\".5\"/>\n  <path d=\"M14.8 12H20\" opacity=\".5\"/>\n  <path d=\"M7.2 8.8 4 12l3.2 3.2\" opacity=\".75\"/>\n  <path d=\"M16.8 8.8 20 12l-3.2 3.2\" opacity=\".75\"/>\n  <circle cx=\"12\" cy=\"12\" r=\"2.6\" fill=\"currentColor\" stroke=\"none\"/>\n</symbol><symbol id=\"icon-ui-target\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\">\n  <circle cx=\"12\" cy=\"12\" r=\"7.4\" opacity=\".5\"/>\n  <circle cx=\"12\" cy=\"12\" r=\"2.1\" fill=\"currentColor\" stroke=\"none\"/>\n  <path d=\"M12 1.8v3.4M12 18.8v3.4M1.8 12h3.4M18.8 12h3.4\"/>\n</symbol>";
+
+  var __modules = {};
+  var __cache = {};
+
+  function __def(id, factory) { __modules[id] = factory; }
+  function __req(id) {
+    if (__cache[id]) return __cache[id];
+    if (!__modules[id]) throw new Error('模块未打包：' + id);
+    var exports = {};
+    __cache[id] = exports;
+    __modules[id](exports);
+    return exports;
+  }
+
+  /* 配置：不再 fetch，直接用内联数据 */
+  __def('js/core/config-loader.js', function (__exports) {
+    __exports.TABLE_NAMES = Object.keys(__INLINE_DATA);
+    __exports.loadAll = function () {
+      return Promise.resolve({ raw: __INLINE_DATA, errors: [] });
+    };
+  });
+
+  /* 图标：不再 fetch，直接把内联 sprite 塞进 body */
+  __def('js/core/icon-sheet.js', function (__exports) {
+    __exports.loadIconSheet = function () {
+      if (document.getElementById('icon-sheet')) return Promise.resolve();
+      var holder = document.createElement('div');
+      holder.innerHTML = '<svg id="icon-sheet" aria-hidden="true" style="display:none">' + __ICON_SPRITE + '</svg>';
+      document.body.insertBefore(holder.firstElementChild, document.body.firstChild);
+      return Promise.resolve();
+    };
+    __exports.icon = function (name, className) {
+      return '<svg class="icon ' + (className || '') + '" aria-hidden="true"><use href="#icon-' + name + '"></use></svg>';
+    };
+  });
+
+__def("js/core/rng.js", function (__exports) {
+
+/**
+ * rng.js —— 单例固定种子随机（mulberry32）
+ * 仅战斗逻辑使用；表现层（抖动、飘字偏移）必须用独立随机源，避免破坏可复现性。
+ */
+
+function createRng(seed) {
+  let a = seed >>> 0;
+  return {
+    next() {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    },
+    int(max) {
+      return Math.floor(this.next() * max);
+    },
+    pick(list) {
+      return list[this.int(list.length)];
+    },
+    range(min, max) {
+      return min + this.next() * (max - min);
+    }
+  };
+}
+
+  __exports.createRng = createRng;
+});
+
+__def("js/core/event-bus.js", function (__exports) {
+
+/**
+ * event-bus.js —— 引擎 → UI 的事件流
+ * 引擎只产出事件，UI 按 presentation.json 的时长回放，逻辑与表现彻底分离。
+ */
+
+class EventBus {
+  constructor() {
+    this.handlers = new Map();
+  }
+
+  on(type, handler) {
+    if (!this.handlers.has(type)) this.handlers.set(type, new Set());
+    this.handlers.get(type).add(handler);
+    return () => this.off(type, handler);
+  }
+
+  off(type, handler) {
+    const set = this.handlers.get(type);
+    if (set) set.delete(handler);
+  }
+
+  emit(type, payload) {
+    const set = this.handlers.get(type);
+    if (set) for (const handler of [...set]) handler(payload);
+    const any = this.handlers.get('*');
+    if (any) for (const handler of [...any]) handler(payload);
+  }
+}
+
+  __exports.EventBus = EventBus;
+});
+
+__def("js/core/format.js", function (__exports) {
+
+/**
+ * format.js —— 文案模板渲染
+ * 缺占位符只告警不阻塞，避免调表时因文案缺失打断战斗。
+ */
+
+function format(template, params = {}) {
+  return String(template).replace(/\{(\w+)\}/g, (match, key) => {
+    if (!(key in params)) {
+      console.warn(`[format] 缺少占位符参数：{${key}} → ${template}`);
+      return match;
+    }
+    return String(params[key]);
+  });
+}
+
+  __exports.format = format;
+});
+
+__def("js/core/audio.js", function (__exports) {
+
+/**
+ * audio.js —— 音频导演（M6）
+ * 只负责播放与静音状态，不参与战斗逻辑；缺文件或自动播放被拦时静默降级。
+ */
+
+const MUTE_KEY = 'catdemo.muted';
+
+const clamp01 = (value) => Math.max(0, Math.min(1, Number(value) || 0));
+
+class AudioDirector {
+  constructor(config, base = './assets/audio/') {
+    this.config = config;
+    this.base = base;
+    this.masterVolume = clamp01(config.masterVolume);
+    this.muted = this.readMuted();
+    this.pool = new Map();
+    this.bgmEl = null;
+  }
+
+  readMuted() {
+    try {
+      const raw = localStorage.getItem(MUTE_KEY);
+      if (raw !== null) return raw === '1';
+    } catch (err) {
+      /* 隐私模式下 localStorage 可能不可用，忽略 */
+    }
+    return Boolean(this.config.muted);
+  }
+
+  persist() {
+    try {
+      localStorage.setItem(MUTE_KEY, this.muted ? '1' : '0');
+    } catch (err) {
+      /* 同上 */
+    }
+  }
+
+  get isMuted() {
+    return this.muted;
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    this.persist();
+    if (this.muted) this.pauseBgm();
+    else this.startBgm();
+    return this.muted;
+  }
+
+  url(file) {
+    return new URL(`${this.base}${file}`, document.baseURI).href;
+  }
+
+  template(file) {
+    if (!this.pool.has(file)) {
+      const el = new Audio(this.url(file));
+      el.preload = 'auto';
+      this.pool.set(file, el);
+    }
+    return this.pool.get(file);
+  }
+
+  /** 播一个事件音效；key 对应 audio.json 的 sfx 键 */
+  play(key) {
+    if (this.muted) return;
+    const def = this.config.sfx[key];
+    if (!def) return;
+    const el = this.template(def.file).cloneNode();
+    el.volume = clamp01(def.volume * this.masterVolume);
+    const played = el.play();
+    if (played && played.catch) played.catch(() => {});
+  }
+
+  startBgm() {
+    if (this.muted) return;
+    const def = this.config.bgm;
+    if (!def) return;
+    if (!this.bgmEl) {
+      this.bgmEl = new Audio(this.url(def.file));
+      this.bgmEl.loop = true;
+      this.bgmEl.volume = clamp01(def.volume * this.masterVolume);
+      this.bgmEl.preload = 'auto';
+    }
+    const played = this.bgmEl.play();
+    if (played && played.catch) played.catch(() => {});
+  }
+
+  pauseBgm() {
+    if (this.bgmEl) this.bgmEl.pause();
+  }
+}
+
+  __exports.AudioDirector = AudioDirector;
+});
+
+__def("js/core/registry.js", function (__exports) {
+
+/**
+ * registry.js —— 配置校验与运行时只读数据构建
+ * 顺序：校验各表 → 建 id 索引 → 建元素倍率 → 展开牌库 → 深冻结。
+ * 任一表非法即返回错误列表（表名 + 下标 + 字段），主流程停在错误页。
+ */
+
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const ROLE_SET = new Set(['tank', 'dps', 'healer']);
+const TRIGGER_SET = new Set(['beforeDamageTaken', 'beforeDealDamage', 'beforeHeal']);
+const OP_SET = new Set(['add']);
+const CONDITION_KEYS = new Set(['firstHitThisTurn', 'targetHpBelowPct', 'selfAlive']);
+const INTENT_TYPE_SET = new Set(['attack', 'charge']);
+const INTENT_TARGET_SET = new Set(['highestHp', 'lowestHp', 'none', 'random']);
+const CARD_TYPE_SET = new Set(['damage', 'defense', 'heal', 'buff']);
+const CARD_TARGET_SET = new Set(['enemy', 'ally', 'allyLowest']);
+const ROUNDING_SET = new Set(['round', 'floor', 'ceil']);
+const POLICY_SET = new Set(['greedy', 'random']);
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isArr = (v) => Array.isArray(v);
+const isInt = (v) => typeof v === 'number' && Number.isInteger(v);
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const isStr = (v) => typeof v === 'string' && v.trim() !== '';
+const isBool = (v) => typeof v === 'boolean';
+const isHex = (v) => isStr(v) && HEX.test(v);
+
+const REQUIRED_STRINGS = {
+  log: ['battleStart', 'turnStart', 'damage', 'shield', 'heal', 'burn', 'combo',
+    'handBurn', 'reshuffle', 'intent', 'win', 'lose', 'timeout'],
+  ui: ['energy', 'endTurn', 'restart', 'turn', 'deck', 'discard', 'cancel', 'targetHint'],
+  result: ['titleWin', 'titleLose', 'turns', 'bossHp', 'allyHp', 'dealt', 'taken', 'cardsPlayed']
+};
+
+/**
+ * @param {Record<string, any>} raw 由 config-loader 读到的原始表
+ * @returns {{ok:boolean, data?:object, errors:Array}}
+ */
+function build(raw) {
+  const errors = [];
+  const push = (table, index, field, message) => errors.push({ table, index, field, message });
+
+  /* ---------------- elements ---------------- */
+  const elementById = new Map();
+  const elements = [];
+  const multipliers = { strong: 1.5, weak: 0.75, neutral: 1 };
+
+  if (!isObj(raw.elements) || !isArr(raw.elements.elements)) {
+    push('elements.json', '—', 'elements', '缺少 elements 数组');
+  } else {
+    if (!isObj(raw.elements.multipliers)) {
+      push('elements.json', '—', 'multipliers', '缺少 multipliers 对象');
+    } else {
+      for (const key of ['strong', 'weak', 'neutral']) {
+        const v = raw.elements.multipliers[key];
+        if (!isNum(v) || v <= 0) push('elements.json', '—', `multipliers.${key}`, '必须是大于 0 的数字');
+        else multipliers[key] = v;
       }
+    }
 
-      if (location.protocol === 'file:') {
-        fail(
-          '当前是 <code>file://</code> 直接双击打开，浏览器会拦截 ES 模块与配置读取，所以只能看到背景。<br>' +
-          '请用本地服务器访问：<code>cd cat-demo &amp;&amp; python -m http.server 8080</code>，' +
-          '再打开 <code>http://localhost:8080</code>。'
-        );
-        return;
+    raw.elements.elements.forEach((el, i) => {
+      if (!isObj(el)) return push('elements.json', i, '—', '条目必须是对象');
+      if (!isStr(el.id)) return push('elements.json', i, 'id', '缺少非空字符串');
+      if (elementById.has(el.id)) return push('elements.json', i, 'id', `id 重复：${el.id}`);
+      if (!isStr(el.name)) push('elements.json', i, 'name', '缺少非空字符串');
+      if (!isHex(el.color)) push('elements.json', i, 'color', '必须是 #RGB/#RRGGBB 颜色');
+      if (!isStr(el.icon)) push('elements.json', i, 'icon', '缺少图标 id');
+      elementById.set(el.id, el);
+      elements.push(el);
+    });
+
+    raw.elements.elements.forEach((el, i) => {
+      if (!isObj(el) || !isStr(el.id)) return;
+      const target = el.strongAgainst;
+      if (target !== null && !elementById.has(target)) {
+        push('elements.json', i, 'strongAgainst', `引用了不存在或未定义的元素：${target}`);
       }
+      if (target === el.id) push('elements.json', i, 'strongAgainst', '不能克制自己');
+    });
+  }
 
-      var shown = false;
-      function report(text) {
-        if (shown) return;
-        shown = true;
-        fail(text);
+  const mult = (a, b) => {
+    const A = elementById.get(a);
+    const B = elementById.get(b);
+    if (!A || !B) return multipliers.neutral;
+    if (A.strongAgainst === b) return multipliers.strong;
+    if (B.strongAgainst === a) return multipliers.weak;
+    return multipliers.neutral;
+  };
+
+  /* ---------------- effects（效果库） ---------------- */
+  const effectsById = new Map();
+  if (!isObj(raw.effects) || !isArr(raw.effects.effects)) {
+    push('effects.json', '—', 'effects', '缺少 effects 数组');
+  } else {
+    raw.effects.effects.forEach((fx, i) => {
+      if (!isObj(fx)) return push('effects.json', i, '—', '条目必须是对象');
+      if (!isStr(fx.effect)) return push('effects.json', i, 'effect', '缺少非空字符串');
+      if (effectsById.has(fx.effect)) return push('effects.json', i, 'effect', `effect 重复：${fx.effect}`);
+      if (!isArr(fx.params) || fx.params.some((p) => !isStr(p))) {
+        push('effects.json', i, 'params', '必须是字符串数组');
       }
+      if (!isBool(fx.targetable)) push('effects.json', i, 'targetable', '必须是布尔值');
+      if (!isStr(fx.desc)) push('effects.json', i, 'desc', '缺少说明文案');
+      effectsById.set(fx.effect, fx);
+    });
+  }
 
-      window.addEventListener(
-        'error',
-        function (event) {
-          var el = event && event.target;
-          if (el && el.tagName === 'SCRIPT') report('脚本加载失败：' + (el.src || '未知地址'));
-          else if (event && event.message) report(event.message);
-        },
-        true
-      );
+  /* ---------------- passives ---------------- */
+  const passivesById = new Map();
+  if (!isObj(raw.passives) || !isArr(raw.passives.passives)) {
+    push('passives.json', '—', 'passives', '缺少 passives 数组');
+  } else {
+    raw.passives.passives.forEach((ps, i) => {
+      if (!isObj(ps)) return push('passives.json', i, '—', '条目必须是对象');
+      if (!isStr(ps.id)) return push('passives.json', i, 'id', '缺少非空字符串');
+      if (passivesById.has(ps.id)) return push('passives.json', i, 'id', `id 重复：${ps.id}`);
+      if (!isStr(ps.name)) push('passives.json', i, 'name', '缺少非空字符串');
+      if (!TRIGGER_SET.has(ps.trigger)) push('passives.json', i, 'trigger', `必须是 ${[...TRIGGER_SET].join(' / ')}`);
+      if (!isObj(ps.condition)) {
+        push('passives.json', i, 'condition', '缺少 condition 对象');
+      } else {
+        for (const key of Object.keys(ps.condition)) {
+          if (!CONDITION_KEYS.has(key)) push('passives.json', i, `condition.${key}`, '未知条件字段');
+        }
+        const pct = ps.condition.targetHpBelowPct;
+        if (pct !== undefined && (!isNum(pct) || pct <= 0 || pct > 1)) {
+          push('passives.json', i, 'condition.targetHpBelowPct', '必须是 (0, 1] 之间的数字');
+        }
+      }
+      if (!isArr(ps.effects) || ps.effects.length === 0) {
+        push('passives.json', i, 'effects', '必须是非空数组');
+      } else {
+        ps.effects.forEach((eff, j) => {
+          if (!isObj(eff)) return push('passives.json', i, `effects[${j}]`, '必须是对象');
+          if (!OP_SET.has(eff.op)) push('passives.json', i, `effects[${j}].op`, `必须是 ${[...OP_SET].join(' / ')}`);
+          if (!isNum(eff.value)) push('passives.json', i, `effects[${j}].value`, '必须是数字');
+        });
+      }
+      if (!isStr(ps.desc)) push('passives.json', i, 'desc', '缺少说明文案');
+      passivesById.set(ps.id, ps);
+    });
+  }
 
-      window.addEventListener('unhandledrejection', function (event) {
-        var reason = event && event.reason;
-        report('未捕获的异步错误：' + ((reason && reason.message) || reason));
+  /* ---------------- intents ---------------- */
+  const intentsById = new Map();
+  if (!isObj(raw.intents) || !isArr(raw.intents.intents)) {
+    push('intents.json', '—', 'intents', '缺少 intents 数组');
+  } else {
+    raw.intents.intents.forEach((it, i) => {
+      if (!isObj(it)) return push('intents.json', i, '—', '条目必须是对象');
+      if (!isStr(it.id)) return push('intents.json', i, 'id', '缺少非空字符串');
+      if (intentsById.has(it.id)) return push('intents.json', i, 'id', `id 重复：${it.id}`);
+      if (!isStr(it.name)) push('intents.json', i, 'name', '缺少非空字符串');
+      if (!INTENT_TYPE_SET.has(it.type)) push('intents.json', i, 'type', `必须是 ${[...INTENT_TYPE_SET].join(' / ')}`);
+      if (!isInt(it.damage) || it.damage < 0) push('intents.json', i, 'damage', '必须是非负整数');
+      if (it.chargedDamage !== null && (!isInt(it.chargedDamage) || it.chargedDamage < 0)) {
+        push('intents.json', i, 'chargedDamage', '必须是非负整数或 null');
+      }
+      if (!INTENT_TARGET_SET.has(it.target)) push('intents.json', i, 'target', `必须是 ${[...INTENT_TARGET_SET].join(' / ')}`);
+      if (it.buff !== null && !isObj(it.buff)) push('intents.json', i, 'buff', '必须是对象或 null');
+      if (!isStr(it.icon)) push('intents.json', i, 'icon', '缺少图标 id');
+      if (!isStr(it.telegraph)) push('intents.json', i, 'telegraph', '缺少预告文案');
+      intentsById.set(it.id, it);
+    });
+  }
+
+  /* ---------------- cards ---------------- */
+  const cardsById = new Map();
+  if (!isObj(raw.cards) || !isArr(raw.cards.cards)) {
+    push('cards.json', '—', 'cards', '缺少 cards 数组');
+  } else {
+    raw.cards.cards.forEach((card, i) => {
+      if (!isObj(card)) return push('cards.json', i, '—', '条目必须是对象');
+      if (!isStr(card.id)) return push('cards.json', i, 'id', '缺少非空字符串');
+      if (cardsById.has(card.id)) return push('cards.json', i, 'id', `id 重复：${card.id}`);
+      if (!isStr(card.name)) push('cards.json', i, 'name', '缺少非空字符串');
+      if (!isInt(card.cost) || card.cost < 0 || card.cost > 3) {
+        push('cards.json', i, 'cost', '必须是 0-3 的整数');
+      }
+      if (!elementById.has(card.element)) {
+        push('cards.json', i, 'element', `引用了不存在的元素：${card.element}`);
+      }
+      if (!CARD_TYPE_SET.has(card.type)) push('cards.json', i, 'type', `必须是 ${[...CARD_TYPE_SET].join(' / ')}`);
+      if (!CARD_TARGET_SET.has(card.target)) push('cards.json', i, 'target', `必须是 ${[...CARD_TARGET_SET].join(' / ')}`);
+      if (!isStr(card.icon)) push('cards.json', i, 'icon', '缺少图标 id');
+      if (card.art !== undefined) {
+        if (!isStr(card.art) || !/^assets\/cards\/card-[a-z0-9_]+\.png$/.test(card.art)) {
+          push('cards.json', i, 'art', '必须以 assets/cards/card-<id>.png 形式给出');
+        } else if (card.art !== `assets/cards/card-${card.id}.png`) {
+          push('cards.json', i, 'art', `文件名必须与 id 一致：assets/cards/card-${card.id}.png`);
+        }
+      }
+      if (!isStr(card.desc)) push('cards.json', i, 'desc', '缺少描述模板');
+
+      if (!isArr(card.effects) || card.effects.length === 0) {
+        push('cards.json', i, 'effects', '必须是非空数组');
+      } else {
+        card.effects.forEach((eff, j) => {
+          if (!isObj(eff)) return push('cards.json', i, `effects[${j}]`, '必须是对象');
+          const def = effectsById.get(eff.effect);
+          if (!def) {
+            return push('cards.json', i, `effects[${j}].effect`, `未知效果：${eff.effect}`);
+          }
+          def.params.forEach((param) => {
+            if (!(param in eff)) {
+              return push('cards.json', i, `effects[${j}].${param}`, `缺少参数 ${param}`);
+            }
+            const v = eff[param];
+            if (param === 'value' && !isNum(v)) push('cards.json', i, `effects[${j}].value`, '必须是数字');
+            if (param === 'turns' && (!isInt(v) || v <= 0)) push('cards.json', i, `effects[${j}].turns`, '必须是正整数');
+            if (param === 'status' && !isStr(v)) push('cards.json', i, `effects[${j}].status`, '必须是非空字符串');
+          });
+        });
+      }
+      cardsById.set(card.id, card);
+    });
+  }
+
+  /* ---------------- decks ---------------- */
+  const decksById = new Map();
+  if (!isObj(raw.decks) || !isArr(raw.decks.decks)) {
+    push('decks.json', '—', 'decks', '缺少 decks 数组');
+  } else {
+    raw.decks.decks.forEach((deck, i) => {
+      if (!isObj(deck)) return push('decks.json', i, '—', '条目必须是对象');
+      if (!isStr(deck.id)) return push('decks.json', i, 'id', '缺少非空字符串');
+      if (decksById.has(deck.id)) return push('decks.json', i, 'id', `id 重复：${deck.id}`);
+      if (!isStr(deck.name)) push('decks.json', i, 'name', '缺少非空字符串');
+      if (!isArr(deck.cards) || deck.cards.length === 0) {
+        push('decks.json', i, 'cards', '必须是非空数组');
+      } else {
+        deck.cards.forEach((entry, j) => {
+          if (!isObj(entry)) return push('decks.json', i, `cards[${j}]`, '必须是对象');
+          if (!cardsById.has(entry.card)) {
+            push('decks.json', i, `cards[${j}].card`, `引用了不存在的卡牌：${entry.card}`);
+          }
+          if (!isInt(entry.copies) || entry.copies <= 0) {
+            push('decks.json', i, `cards[${j}].copies`, '必须是正整数');
+          }
+        });
+      }
+      decksById.set(deck.id, deck);
+    });
+  }
+
+  /* ---------------- heroes ---------------- */
+  const heroesById = new Map();
+  const heroes = [];
+  const orderSeen = new Map();
+  if (!isObj(raw.heroes) || !isArr(raw.heroes.heroes)) {
+    push('heroes.json', '—', 'heroes', '缺少 heroes 数组');
+  } else {
+    raw.heroes.heroes.forEach((hero, i) => {
+      if (!isObj(hero)) return push('heroes.json', i, '—', '条目必须是对象');
+      if (!isStr(hero.id)) return push('heroes.json', i, 'id', '缺少非空字符串');
+      if (heroesById.has(hero.id)) return push('heroes.json', i, 'id', `id 重复：${hero.id}`);
+      if (!isStr(hero.name)) push('heroes.json', i, 'name', '缺少非空字符串');
+      if (!ROLE_SET.has(hero.role)) push('heroes.json', i, 'role', `必须是 ${[...ROLE_SET].join(' / ')}`);
+      if (!elementById.has(hero.element)) push('heroes.json', i, 'element', `引用了不存在的元素：${hero.element}`);
+      if (!isInt(hero.maxHp) || hero.maxHp <= 0) push('heroes.json', i, 'maxHp', '必须是正整数');
+      if (hero.passive !== null && !passivesById.has(hero.passive)) {
+        push('heroes.json', i, 'passive', `引用了不存在的被动：${hero.passive}`);
+      }
+      if (!isStr(hero.portrait)) push('heroes.json', i, 'portrait', '缺少立绘路径');
+      if (!isHex(hero.color)) push('heroes.json', i, 'color', '必须是 #RGB/#RRGGBB 颜色');
+      if (!isInt(hero.order) || hero.order <= 0) {
+        push('heroes.json', i, 'order', '必须是正整数');
+      } else if (orderSeen.has(hero.order)) {
+        push('heroes.json', i, 'order', `站位顺序与 heroes.json[${orderSeen.get(hero.order)}] 重复`);
+      } else {
+        orderSeen.set(hero.order, i);
+      }
+      heroesById.set(hero.id, hero);
+      heroes.push(hero);
+    });
+  }
+
+  /* ---------------- monsters ---------------- */
+  const monstersById = new Map();
+  if (!isObj(raw.monsters) || !isArr(raw.monsters.monsters)) {
+    push('monsters.json', '—', 'monsters', '缺少 monsters 数组');
+  } else {
+    raw.monsters.monsters.forEach((mon, i) => {
+      if (!isObj(mon)) return push('monsters.json', i, '—', '条目必须是对象');
+      if (!isStr(mon.id)) return push('monsters.json', i, 'id', '缺少非空字符串');
+      if (monstersById.has(mon.id)) return push('monsters.json', i, 'id', `id 重复：${mon.id}`);
+      if (!isStr(mon.name)) push('monsters.json', i, 'name', '缺少非空字符串');
+      if (!elementById.has(mon.element)) push('monsters.json', i, 'element', `引用了不存在的元素：${mon.element}`);
+      if (!isInt(mon.maxHp) || mon.maxHp <= 0) push('monsters.json', i, 'maxHp', '必须是正整数');
+      if (!isArr(mon.intentCycle) || mon.intentCycle.length === 0) {
+        push('monsters.json', i, 'intentCycle', '必须是非空数组');
+      } else {
+        mon.intentCycle.forEach((id, j) => {
+          if (!intentsById.has(id)) push('monsters.json', i, `intentCycle[${j}]`, `引用了不存在的意图：${id}`);
+        });
+      }
+      if (mon.passive !== null && !passivesById.has(mon.passive)) {
+        push('monsters.json', i, 'passive', `引用了不存在的被动：${mon.passive}`);
+      }
+      if (!isStr(mon.portrait)) push('monsters.json', i, 'portrait', '缺少立绘路径');
+      if (!isHex(mon.color)) push('monsters.json', i, 'color', '必须是 #RGB/#RRGGBB 颜色');
+      monstersById.set(mon.id, mon);
+    });
+  }
+
+  /* ---------------- rules ---------------- */
+  const rules = raw.rules;
+  const INT_RULES = [
+    ['energyPerTurn', 0], ['startHandSize', 0], ['drawPerTurn', 0], ['handLimit', 1],
+    ['maxTurns', 1], ['comboStartIndex', 1], ['comboBonus', 0], ['shieldCap', 0], ['logLimit', 1]
+  ];
+  const BOOL_RULES = ['skipDrawOnFirstTurn', 'burnTicksShield', 'randomizeSeedOnRestart', 'confirmEndTurnWithEnergy'];
+  if (!isObj(rules)) {
+    push('rules.json', '—', '—', '文件必须是对象');
+  } else {
+    INT_RULES.forEach(([key, min]) => {
+      if (!isInt(rules[key]) || rules[key] < min) push('rules.json', '—', key, `必须是 ≥ ${min} 的整数`);
+    });
+    BOOL_RULES.forEach((key) => {
+      if (!isBool(rules[key])) push('rules.json', '—', key, '必须是布尔值');
+    });
+    if (!isInt(rules.seed)) push('rules.json', '—', 'seed', '必须是整数');
+    if (!ROUNDING_SET.has(rules.rounding)) {
+      push('rules.json', '—', 'rounding', `必须是 ${[...ROUNDING_SET].join(' / ')}`);
+    }
+    const dv = rules.damageVariance;
+    if (!isArr(dv) || dv.length !== 2 || !dv.every(isNum)) {
+      push('rules.json', '—', 'damageVariance', '必须是两个数字的数组');
+    } else if (!(dv[0] > 0 && dv[0] <= dv[1])) {
+      push('rules.json', '—', 'damageVariance', '需满足 0 < 下限 ≤ 上限');
+    }
+    if (!isStr(rules.deckId)) {
+      push('rules.json', '—', 'deckId', '缺少牌库 id');
+    } else if (!decksById.has(rules.deckId)) {
+      push('rules.json', '—', 'deckId', `引用了不存在的牌库：${rules.deckId}`);
+    }
+  }
+
+  /* ---------------- presentation ---------------- */
+  const presentation = raw.presentation;
+  if (!isObj(presentation)) {
+    push('presentation.json', '—', '—', '文件必须是对象');
+  } else {
+    const groups = {
+      theme: ['bgTop', 'bgBottom', 'accent', 'text', 'muted', 'cardRadius', 'fontFamily'],
+      layout: ['cardWidth', 'cardHeight', 'handGap', 'portraitSize', 'logHeight', 'handMaxSlots'],
+      timing: ['cardFly', 'damageFloat', 'turnBanner', 'intentRefresh', 'autoEndDelay'],
+      floatColors: ['damage', 'heal', 'shield', 'burn', 'crit'],
+      effects: ['screenShake', 'shakePx', 'cardHoverLift']
+    };
+    const numeric = new Set(['cardWidth', 'cardHeight', 'handGap', 'portraitSize', 'logHeight',
+      'handMaxSlots', 'cardFly', 'damageFloat', 'turnBanner', 'intentRefresh', 'autoEndDelay',
+      'shakePx', 'cardHoverLift']);
+    const colors = new Set(['bgTop', 'bgBottom', 'accent', 'text', 'muted', 'damage', 'heal', 'shield', 'burn', 'crit']);
+
+    for (const [group, keys] of Object.entries(groups)) {
+      if (!isObj(presentation[group])) {
+        push('presentation.json', '—', group, '缺少该分组对象');
+        continue;
+      }
+      keys.forEach((key) => {
+        const v = presentation[group][key];
+        const field = `${group}.${key}`;
+        if (v === undefined) return push('presentation.json', '—', field, '缺少字段');
+        if (key === 'screenShake') {
+          if (!isBool(v)) push('presentation.json', '—', field, '必须是布尔值');
+        } else if (colors.has(key)) {
+          if (!isHex(v)) push('presentation.json', '—', field, '必须是颜色值');
+        } else if (numeric.has(key)) {
+          if (!isNum(v) || v < 0) push('presentation.json', '—', field, '必须是非负数字');
+        } else if (!isStr(v)) {
+          push('presentation.json', '—', field, '必须是非空字符串');
+        }
       });
+    }
+  }
 
-      setTimeout(function () {
-        var ok = document.querySelector('.title-screen, .battle, .error-view');
-        if (!ok) report('启动超时（4 秒内没有渲染出界面），通常是脚本被拦截或配置文件加载失败。');
-      }, 4000);
-    })();
-  </script>
-  <script type="module" src="./js/main.js"></script>
+  /* ---------------- strings ---------------- */
+  const strings = raw.strings;
+  if (!isObj(strings)) {
+    push('strings.json', '—', '—', '文件必须是对象');
+  } else {
+    for (const [group, keys] of Object.entries(REQUIRED_STRINGS)) {
+      if (!isObj(strings[group])) {
+        push('strings.json', '—', group, '缺少该分组对象');
+        continue;
+      }
+      keys.forEach((key) => {
+        if (!isStr(strings[group][key])) push('strings.json', '—', `${group}.${key}`, '缺少非空文案');
+      });
+    }
+  }
+
+  /* ---------------- simulation ---------------- */
+  const simulation = raw.simulation;
+  if (!isObj(simulation)) {
+    push('simulation.json', '—', '—', '文件必须是对象');
+  } else {
+    if (!isInt(simulation.runs) || simulation.runs <= 0) push('simulation.json', '—', 'runs', '必须是正整数');
+    if (!POLICY_SET.has(simulation.policy)) push('simulation.json', '—', 'policy', `必须是 ${[...POLICY_SET].join(' / ')}`);
+    if (!isInt(simulation.seedStart)) push('simulation.json', '—', 'seedStart', '必须是整数');
+    if (!isBool(simulation.stopOnLose)) push('simulation.json', '—', 'stopOnLose', '必须是布尔值');
+  }
+
+  /* ---------------- audio ---------------- */
+  const REQUIRED_SFX = [
+    'ui:click',
+    'card:play',
+    'damage:hit',
+    'damage:strong',
+    'heal',
+    'shield',
+    'shield:block',
+    'burn',
+    'turn:start',
+    'intent:charge',
+    'card:burned',
+    'win',
+    'lose'
+  ];
+  const audio = raw.audio;
+  if (!isObj(audio)) {
+    push('audio.json', '—', '—', '文件必须是对象');
+  } else {
+    if (!isNum(audio.masterVolume) || audio.masterVolume < 0 || audio.masterVolume > 1) {
+      push('audio.json', '—', 'masterVolume', '必须是 0-1 的数字');
+    }
+    if (!isBool(audio.muted)) push('audio.json', '—', 'muted', '必须是布尔值');
+    if (!isObj(audio.bgm)) {
+      push('audio.json', '—', 'bgm', '缺少 bgm 对象');
+    } else {
+      if (!isStr(audio.bgm.file)) push('audio.json', '—', 'bgm.file', '必须是非空字符串');
+      if (!isNum(audio.bgm.volume) || audio.bgm.volume < 0 || audio.bgm.volume > 1) {
+        push('audio.json', '—', 'bgm.volume', '必须是 0-1 的数字');
+      }
+    }
+    if (!isObj(audio.sfx)) {
+      push('audio.json', '—', 'sfx', '缺少 sfx 对象');
+    } else {
+      REQUIRED_SFX.forEach((key) => {
+        const def = audio.sfx[key];
+        if (!isObj(def)) {
+          push('audio.json', '—', `sfx.${key}`, '缺少该音效定义');
+          return;
+        }
+        if (!isStr(def.file)) push('audio.json', '—', `sfx.${key}.file`, '必须是非空字符串');
+        if (!isNum(def.volume) || def.volume < 0 || def.volume > 1) {
+          push('audio.json', '—', `sfx.${key}.volume`, '必须是 0-1 的数字');
+        }
+      });
+    }
+  }
+
+  /* ---------------- 汇总 ---------------- */
+  if (errors.length) return { ok: false, errors };
+
+  const matrix = elements.map((a) => ({
+    id: a.id,
+    row: elements.map((b) => mult(a.id, b.id))
+  }));
+
+  const deckDef = decksById.get(rules.deckId);
+  const deckCards = [];
+  deckDef.cards.forEach((entry) => {
+    for (let i = 0; i < entry.copies; i += 1) deckCards.push(entry.card);
+  });
+
+  const data = deepFreeze({
+    rules,
+    presentation,
+    strings,
+    simulation,
+    audio,
+    elements: {
+      list: elements,
+      byId: elementById,
+      multipliers,
+      mult,
+      matrix
+    },
+    heroes: heroes.slice().sort((a, b) => a.order - b.order),
+    heroesById,
+    passivesById,
+    monsters: raw.monsters.monsters.slice(),
+    monstersById,
+    intentsById,
+    cardsById,
+    effectsById,
+    decksById,
+    deck: {
+      id: deckDef.id,
+      name: deckDef.name,
+      totals: deckDef.cards.map((entry) => ({ card: entry.card, copies: entry.copies })),
+      cards: deckCards
+    }
+  });
+
+  return { ok: true, data };
+}
+
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const key of Object.keys(value)) deepFreeze(value[key]);
+    if (value instanceof Map) {
+      for (const v of value.values()) deepFreeze(v);
+    }
+  }
+  return value;
+}
+
+  __exports.build = build;
+});
+
+__def("js/battle/damage.js", function (__exports) {
+
+/**
+ * damage.js —— 伤害 / 治疗 / 护盾公式（唯一口径，见开发文档 4.3）
+ * 最终伤害 D = round(B × M × R) + C + P，取整口径统一走 rules.rounding。
+ */
+
+function roundBy(rule, value) {
+  if (rule === 'floor') return Math.floor(value);
+  if (rule === 'ceil') return Math.ceil(value);
+  return Math.round(value);
+}
+
+/**
+ * @param {object} data 只读配置
+ * @param {{base:number, element:string, targetElement:string, varianceRoll:number, comboBonus?:number, passiveBonus?:number}} p
+ * @returns {{amount:number, mult:number}}
+ */
+function computeDamage(data, { base, element, targetElement, varianceRoll, comboBonus = 0, passiveBonus = 0 }) {
+  const mult = data.elements.mult(element, targetElement);
+  const scaled = roundBy(data.rules.rounding, base * mult * varianceRoll);
+  return { amount: Math.max(0, scaled + comboBonus + passiveBonus), mult };
+}
+
+/**
+ * 伤害入账：先扣护盾，溢出扣 HP。
+ * @returns {{absorbed:number, hpLoss:number}}
+ */
+function absorbDamage(unit, amount, tickShield = true) {
+  const absorbed = tickShield ? Math.min(unit.shield, amount) : 0;
+  if (tickShield) unit.shield -= absorbed;
+  const before = unit.hp;
+  unit.hp = Math.max(0, before - (amount - absorbed));
+  unit.alive = unit.hp > 0;
+  // hpLoss 返回实际掉血量，避免溢出伤害把统计撑大
+  return { absorbed, hpLoss: before - unit.hp };
+}
+
+  __exports.roundBy = roundBy;
+  __exports.computeDamage = computeDamage;
+  __exports.absorbDamage = absorbDamage;
+});
+
+__def("js/battle/passives.js", function (__exports) {
+
+/**
+ * passives.js —— 被动触发点
+ * 触发器与条件全部来自 passives.json，代码只负责匹配与求和。
+ */
+
+/**
+ * @param {object} data 只读配置
+ * @param {object} state 战斗状态
+ * @param {'beforeDamageTaken'|'beforeDealDamage'|'beforeHeal'} trigger
+ * @param {{target?:object}} ctx
+ * @returns {number} 加成总和（可为负）
+ */
+function passiveAdd(data, state, trigger, ctx = {}) {
+  let total = 0;
+  for (const hero of state.heroes) {
+    if (!hero.alive) continue;
+    const passive = hero.passiveId ? data.passivesById.get(hero.passiveId) : null;
+    if (!passive || passive.trigger !== trigger) continue;
+    // 「每回合首次受到伤害 -N」只作用于被动持有者自己
+    if (trigger === 'beforeDamageTaken' && ctx.target !== hero) continue;
+    if (!conditionMet(passive.condition, hero, ctx)) continue;
+    for (const effect of passive.effects) {
+      if (effect.op === 'add') total += effect.value;
+    }
+  }
+  return total;
+}
+
+function conditionMet(condition, hero, ctx) {
+  if (!condition) return true;
+  if (condition.selfAlive) return hero.alive;
+  if (condition.firstHitThisTurn) return Boolean(ctx.target && ctx.target.firstHitThisTurn);
+  if (condition.targetHpBelowPct !== undefined) {
+    const target = ctx.target;
+    if (!target) return false;
+    return target.hp / target.maxHp < condition.targetHpBelowPct;
+  }
+  return true;
+}
+
+  __exports.passiveAdd = passiveAdd;
+});
+
+__def("js/battle/state.js", function (__exports) {
+  const {createRng} = __req("js/core/rng.js");
+/**
+ * state.js —— 战斗状态对象与初始化
+ * 只读配置来自 Registry；本文件产生的对象是每局可变状态（重开即重建）。
+ */
+
+
+function createState(data, seed) {
+  const rules = data.rules;
+  const bossDef = data.monsters[0];
+
+  const boss = {
+    id: bossDef.id,
+    name: bossDef.name,
+    element: bossDef.element,
+    maxHp: bossDef.maxHp,
+    hp: bossDef.maxHp,
+    shield: 0,
+    burn: null,
+    alive: true,
+    color: bossDef.color,
+    portrait: bossDef.portrait,
+    intentCycle: bossDef.intentCycle
+  };
+
+  const heroes = data.heroes.map((hero) => ({
+    id: hero.id,
+    name: hero.name,
+    role: hero.role,
+    element: hero.element,
+    maxHp: hero.maxHp,
+    hp: hero.maxHp,
+    shield: 0,
+    burn: null,
+    alive: true,
+    order: hero.order,
+    passiveId: hero.passive,
+    color: hero.color,
+    portrait: hero.portrait,
+    firstHitThisTurn: true
+  }));
+
+  const rng = createRng(seed);
+  const drawPile = data.deck.cards.map((cardId, i) => ({ uid: `c${i + 1}`, cardId }));
+  shuffleInPlace(drawPile, rng);
+
+  return {
+    seed,
+    rng,
+    turn: 1,
+    phase: 'BATTLE_INIT',
+    energy: 0,
+    energyMax: rules.energyPerTurn,
+    heroes,
+    boss,
+    drawPile,
+    hand: [],
+    discardPile: [],
+    damageCardsThisTurn: 0,
+    intentIndex: 0,
+    charged: false,
+    stats: { dealt: 0, taken: 0, cardsPlayed: 0, cardUse: {} },
+    result: null
+  };
+}
+
+function shuffleInPlace(list, rng) {
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = rng.int(i + 1);
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+  __exports.createState = createState;
+  __exports.shuffleInPlace = shuffleInPlace;
+});
+
+__def("js/battle/effects.js", function (__exports) {
+  const {computeDamage} = __req("js/battle/damage.js");
+/**
+ * effects.js —— 效果执行器注册表
+ * 与 data/effects.json 一一对应；新增效果 = 加执行器 + 加表项。
+ * 引擎侧提供 applyDamage / applyShield / applyHeal / applyBurn / cleanse / drawCards，
+ * 保证伤害与状态只有一套入账路径。
+ */
+
+
+const effectHandlers = {
+  damage(ctx, effect) {
+    const { engine, card, target, side, conditionalBonus = 0, comboBonus = 0 } = ctx;
+    const targetElement = side === 'boss' ? engine.state.boss.element : target.element;
+    const passiveBonus = engine.passiveAdd('beforeDealDamage', { target });
+    const { amount, mult } = computeDamage(engine.data, {
+      base: effect.value + conditionalBonus,
+      element: card.element,
+      targetElement,
+      varianceRoll: engine.rollVariance(),
+      comboBonus,
+      passiveBonus
+    });
+    engine.applyDamage(side, target, amount, {
+      source: card.name,
+      element: card.element,
+      elementName: engine.elementName(card.element),
+      mult,
+      kind: 'card'
+    });
+  },
+
+  shield(ctx, effect) {
+    ctx.engine.applyShield(ctx.side, ctx.target, effect.value);
+  },
+
+  heal(ctx, effect) {
+    const bonus = ctx.engine.passiveAdd('beforeHeal', { target: ctx.target });
+    ctx.engine.applyHeal(ctx.side, ctx.target, Math.max(0, effect.value + bonus));
+  },
+
+  burn(ctx, effect) {
+    ctx.engine.applyBurn(ctx.side, ctx.target, effect.value, effect.turns);
+  },
+
+  draw(ctx, effect) {
+    ctx.engine.drawCards(effect.value);
+  },
+
+  cleanse(ctx, effect) {
+    ctx.engine.cleanse(ctx.side, ctx.target, effect.status);
+  },
+
+  /** 目标携带指定状态时追加基础伤害：由引擎在结算前预计算，避免顺序依赖 */
+  conditionalBonusDamage() {}
+};
+
+function runEffects(engine, card, effects, target, side, extra = {}) {
+  for (const effect of effects) {
+    if (engine.state.result) break;
+    const handler = effectHandlers[effect.effect];
+    if (!handler) {
+      console.warn(`[effects] 未实现的效果：${effect.effect}`);
+      continue;
+    }
+    handler({ engine, card, target, side, ...extra }, effect);
+  }
+}
+
+  __exports.effectHandlers = effectHandlers;
+  __exports.runEffects = runEffects;
+});
+
+__def("js/battle/intent.js", function (__exports) {
+
+/**
+ * intent.js —— Boss 意图循环
+ * 意图按 monsters.intentCycle 取模，玩家行动前必须可见。
+ */
+
+function getIntent(data, state) {
+  const cycle = state.boss.intentCycle;
+  const id = cycle[state.intentIndex % cycle.length];
+  return data.intentsById.get(id);
+}
+
+function advanceIntentIndex(state) {
+  const len = state.boss.intentCycle.length;
+  state.intentIndex = (state.intentIndex + 1) % len;
+  return state.intentIndex;
+}
+
+/** 目标选择：highestHp / lowestHp / random / none（并列时取 order 最小） */
+function pickIntentTarget(state, intent, rng) {
+  const alive = state.heroes.filter((h) => h.alive).sort((a, b) => a.order - b.order);
+  if (alive.length === 0) return null;
+  switch (intent.target) {
+    case 'highestHp':
+      return alive.reduce((best, h) => (h.hp > best.hp ? h : best), alive[0]);
+    case 'lowestHp':
+      return alive.reduce((best, h) => (h.hp < best.hp ? h : best), alive[0]);
+    case 'random':
+      return alive[rng.int(alive.length)];
+    default:
+      return null;
+  }
+}
+
+  __exports.getIntent = getIntent;
+  __exports.advanceIntentIndex = advanceIntentIndex;
+  __exports.pickIntentTarget = pickIntentTarget;
+});
+
+__def("js/battle/win-check.js", function (__exports) {
+
+/**
+ * win-check.js —— 胜负判定
+ * 同一结算中双方同时归零时先判 Boss（胜利）。
+ */
+
+function isBossDown(state) {
+  return state.boss.hp <= 0;
+}
+
+function isTeamDown(state) {
+  return state.heroes.every((hero) => !hero.alive);
+}
+
+/** @returns {'win'|'lose'|null} */
+function checkBattleEnd(state) {
+  if (isBossDown(state)) return 'win';
+  if (isTeamDown(state)) return 'lose';
+  return null;
+}
+
+/** 第 maxTurns 回合结束后仍未击败 Boss → 超时失败 */
+function isTimeout(state, rules) {
+  return state.turn + 1 > rules.maxTurns;
+}
+
+  __exports.isBossDown = isBossDown;
+  __exports.isTeamDown = isTeamDown;
+  __exports.checkBattleEnd = checkBattleEnd;
+  __exports.isTimeout = isTimeout;
+});
+
+__def("js/battle/battle-engine.js", function (__exports) {
+  const {EventBus} = __req("js/core/event-bus.js");
+  const {format} = __req("js/core/format.js");
+  const {createState} = __req("js/battle/state.js");
+  const {runEffects} = __req("js/battle/effects.js");
+  const {passiveAdd} = __req("js/battle/passives.js");
+  const {absorbDamage} = __req("js/battle/damage.js");
+  const {getIntent, advanceIntentIndex, pickIntentTarget} = __req("js/battle/intent.js");
+  const {checkBattleEnd, isTimeout} = __req("js/battle/win-check.js");
+/**
+ * battle-engine.js —— 对外 API：playCard / endTurn / restart
+ * 状态机：BATTLE_INIT → PLAYER_START → PLAYER_ACTION → END_PHASE → BOSS_ACT → TURN_END → RESULT
+ * 逻辑与表现分离：本类只改状态并按序产出事件，不碰 DOM。
+ */
+
+
+
+
+
+
+
+
+
+const publicUnit = (unit) => ({
+  id: unit.id,
+  name: unit.name,
+  hp: unit.hp,
+  maxHp: unit.maxHp,
+  shield: unit.shield,
+  alive: unit.alive,
+  element: unit.element,
+  color: unit.color,
+  portrait: unit.portrait
+});
+
+const publicHandCard = (instance) => ({ uid: instance.uid, cardId: instance.cardId });
+
+class BattleEngine {
+  constructor(data, seed = data.rules.seed) {
+    this.data = data;
+    this.seed = seed;
+    this.bus = new EventBus();
+    this.events = [];
+    this.logs = [];
+    this.state = createState(data, seed);
+  }
+
+  /* ---------------- 订阅与事件 ---------------- */
+
+  on(type, handler) {
+    return this.bus.on(type, handler);
+  }
+
+  onAny(handler) {
+    return this.bus.on('*', handler);
+  }
+
+  /** 取出并清空事件队列（UI 回放用） */
+  drainEvents() {
+    const list = this.events;
+    this.events = [];
+    return list;
+  }
+
+  emit(type, payload = {}) {
+    // type 放在最后，避免 payload 内的同名字段覆盖事件类型
+    const event = { turn: this.state ? this.state.turn : 0, ...payload, type };
+    this.events.push(event);
+    this.bus.emit(type, event);
+    return event;
+  }
+
+  log(key, params = {}) {
+    const template = this.data.strings.log[key];
+    if (typeof template !== 'string') {
+      console.warn(`[log] strings.json 缺少 log.${key}`);
+      return '';
+    }
+    const text = format(template, params);
+    const entry = { turn: this.state.turn, key, text };
+    this.logs.push(entry);
+    if (this.logs.length > this.data.rules.logLimit) this.logs.shift();
+    this.emit('log', entry);
+    return text;
+  }
+
+  /* ---------------- 查询工具 ---------------- */
+
+  rollVariance() {
+    const [low, high] = this.data.rules.damageVariance;
+    return low + this.state.rng.next() * (high - low);
+  }
+
+  passiveAdd(trigger, ctx) {
+    return passiveAdd(this.data, this.state, trigger, ctx);
+  }
+
+  elementName(elementId) {
+    const element = this.data.elements.byId.get(elementId);
+    return element ? element.name : elementId;
+  }
+
+  statusName(status) {
+    const strings = this.data.strings.status || {};
+    return strings[status] || status;
+  }
+
+  targetHasStatus(target, status) {
+    if (status === 'burn') return Boolean(target.burn);
+    return false;
+  }
+
+  /* ---------------- 生命周期 ---------------- */
+
+  start() {
+    const rules = this.data.rules;
+    const state = this.state;
+    state.phase = 'BATTLE_INIT';
+    this.log('battleStart', { boss: state.boss.name });
+    this.emit('battle:start', {
+      seed: state.seed,
+      boss: publicUnit(state.boss),
+      heroes: state.heroes.map(publicUnit)
+    });
+    this.drawCards(rules.startHandSize);
+    this.refreshIntent();
+    this.beginTurn(1);
+    return this;
+  }
+
+  beginTurn(turn) {
+    const state = this.state;
+    const rules = this.data.rules;
+    state.turn = turn;
+    state.phase = 'PLAYER_ACTION';
+    state.energy = rules.energyPerTurn;
+    state.energyMax = rules.energyPerTurn;
+    state.damageCardsThisTurn = 0;
+    for (const hero of state.heroes) hero.firstHitThisTurn = true;
+
+    this.log('turnStart', { turn });
+    if (!(turn === 1 && rules.skipDrawOnFirstTurn)) this.drawCards(rules.drawPerTurn);
+    this.emit('turn:start', {
+      turn,
+      energy: state.energy,
+      energyMax: state.energyMax,
+      hand: state.hand.map(publicHandCard)
+    });
+  }
+
+  /** 重开：同一 seed 重建状态，不重新读表 */
+  restart() {
+    const rules = this.data.rules;
+    if (rules.randomizeSeedOnRestart) {
+      this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
+    }
+    this.events = [];
+    this.logs = [];
+    this.state = createState(this.data, this.seed);
+    this.start();
+    return this;
+  }
+
+  /* ---------------- 出牌 ---------------- */
+
+  /**
+   * @param {string} uid 手牌实例 uid
+   * @param {string} [targetId] ally 类卡牌的目标英雄 id
+   * @returns {{ok:boolean, reason?:string, card?:string}}
+   */
+  playCard(uid, targetId) {
+    const state = this.state;
+    const data = this.data;
+    const rules = data.rules;
+
+    if (state.result) return { ok: false, reason: 'battle-ended' };
+    if (state.phase !== 'PLAYER_ACTION') return { ok: false, reason: 'not-player-phase' };
+
+    const index = state.hand.findIndex((item) => item.uid === uid);
+    if (index < 0) return { ok: false, reason: 'not-in-hand' };
+
+    const instance = state.hand[index];
+    const card = data.cardsById.get(instance.cardId);
+    if (!card) return { ok: false, reason: 'unknown-card' };
+
+    if (card.cost > state.energy) {
+      this.log('noEnergy', { card: card.name });
+      return { ok: false, reason: 'no-energy' };
+    }
+
+    const target = this.resolveCardTarget(card, targetId);
+    if (!target) {
+      this.log('noTarget', { card: card.name });
+      return { ok: false, reason: 'invalid-target' };
+    }
+
+    state.hand.splice(index, 1);
+    state.energy -= card.cost;
+    state.discardPile.push(instance);
+    state.stats.cardsPlayed += 1;
+    state.stats.cardUse[card.id] = (state.stats.cardUse[card.id] || 0) + 1;
+
+    const isDamageCard = card.effects.some((effect) => effect.effect === 'damage');
+    if (isDamageCard) state.damageCardsThisTurn += 1;
+    const comboBonus =
+      isDamageCard && state.damageCardsThisTurn >= rules.comboStartIndex ? rules.comboBonus : 0;
+
+    // 条件加成需在倍率前叠加，因此结算前统一预计算
+    const conditionalBonus = card.effects.reduce((sum, effect) => {
+      if (effect.effect !== 'conditionalBonusDamage') return sum;
+      if (!this.targetHasStatus(target.unit, effect.status)) return sum;
+      return sum + effect.value;
+    }, 0);
+
+    this.emit('card:play', {
+      uid: instance.uid,
+      cardId: card.id,
+      name: card.name,
+      cost: card.cost,
+      element: card.element,
+      cardType: card.type,
+      target: { side: target.side, id: target.unit.id, name: target.unit.name },
+      comboBonus,
+      conditionalBonus,
+      energy: state.energy
+    });
+    if (comboBonus > 0) this.log('combo', { card: card.name, value: comboBonus });
+
+    runEffects(this, card, card.effects, target.unit, target.side, {
+      comboBonus,
+      conditionalBonus
+    });
+
+    return { ok: true, card: card.id };
+  }
+
+  resolveCardTarget(card, targetId) {
+    const state = this.state;
+    if (card.target === 'enemy') {
+      return { side: 'boss', unit: state.boss };
+    }
+    if (card.target === 'allyLowest') {
+      const alive = state.heroes.filter((hero) => hero.alive).sort((a, b) => a.order - b.order);
+      if (alive.length === 0) return null;
+      const lowest = alive.reduce((best, hero) => (hero.hp < best.hp ? hero : best), alive[0]);
+      return { side: 'hero', unit: lowest };
+    }
+    // ally：必须显式点选一只存活猫
+    const hero = state.heroes.find((item) => item.id === targetId);
+    if (!hero || !hero.alive) return null;
+    return { side: 'hero', unit: hero };
+  }
+
+  /* ---------------- 结束回合 ---------------- */
+
+  endTurn() {
+    const state = this.state;
+    const rules = this.data.rules;
+    if (state.result) return { ok: false, reason: 'battle-ended' };
+    if (state.phase !== 'PLAYER_ACTION') return { ok: false, reason: 'not-player-phase' };
+
+    state.phase = 'END_PHASE';
+    this.runEndPhase();
+
+    if (!state.result) {
+      state.phase = 'BOSS_ACT';
+      this.runBossAct();
+    }
+    if (state.result) return { ok: true };
+
+    if (isTimeout(state, rules)) {
+      state.result = 'timeout';
+      state.phase = 'RESULT';
+      this.log('timeout', { maxTurns: rules.maxTurns, boss: state.boss.name });
+      this.emitBattleEnd();
+      return { ok: true };
+    }
+
+    this.emit('turn:end', { turn: state.turn });
+    advanceIntentIndex(state);
+    this.refreshIntent();
+    this.beginTurn(state.turn + 1);
+    return { ok: true };
+  }
+
+  runEndPhase() {
+    const state = this.state;
+    const order = state.heroes.slice().sort((a, b) => a.order - b.order);
+    for (const hero of order) {
+      if (!hero.alive || !hero.burn) continue;
+      this.tickBurn('hero', hero);
+      if (state.result) return;
+    }
+    if (state.boss.burn && !state.result) this.tickBurn('boss', state.boss);
+  }
+
+  tickBurn(side, unit) {
+    const state = this.state;
+    const rules = this.data.rules;
+    const value = unit.burn.value;
+    unit.burn.turns -= 1;
+    const remaining = Math.max(0, unit.burn.turns);
+
+    this.log('burn', { target: unit.name, value });
+    this.emit('dot:tick', {
+      side,
+      targetId: unit.id,
+      targetName: unit.name,
+      value,
+      remaining
+    });
+    if (remaining === 0) unit.burn = null;
+
+    this.applyDamage(side, unit, value, {
+      kind: 'burn',
+      tickShield: rules.burnTicksShield,
+      elementName: this.statusName('burn'),
+      log: false
+    });
+  }
+
+  runBossAct() {
+    const state = this.state;
+    const intent = getIntent(this.data, state);
+    const target = pickIntentTarget(state, intent, state.rng);
+
+    this.log('bossAct', { boss: state.boss.name, intent: intent.name });
+    this.emit('boss:act', {
+      intentId: intent.id,
+      name: intent.name,
+      intentType: intent.type,
+      target: target ? { id: target.id, name: target.name } : null,
+      damage: intent.damage,
+      charged: state.charged
+    });
+
+    if (intent.type === 'charge') {
+      state.charged = true;
+      return;
+    }
+    if (!target) return;
+
+    let damage = intent.damage;
+    if (state.charged && intent.chargedDamage !== null) {
+      damage = intent.chargedDamage;
+    }
+    state.charged = false;
+
+    this.applyDamage('hero', target, damage, {
+      source: state.boss.name,
+      element: state.boss.element,
+      elementName: this.elementName(state.boss.element),
+      mult: 1,
+      kind: 'boss'
+    });
+  }
+
+  refreshIntent() {
+    const state = this.state;
+    const intent = getIntent(this.data, state);
+    this.emit('intent:refresh', {
+      intentId: intent.id,
+      name: intent.name,
+      intentType: intent.type,
+      icon: intent.icon,
+      telegraph: intent.telegraph,
+      damage: intent.damage,
+      chargedDamage: intent.chargedDamage,
+      charged: state.charged,
+      turn: state.turn + (state.phase === 'PLAYER_ACTION' || state.phase === 'END_PHASE' ? 0 : 1)
+    });
+    this.log('intent', { boss: state.boss.name, intent: intent.name, detail: intent.telegraph });
+  }
+
+  /* ---------------- 统一入账 ---------------- */
+
+  applyDamage(side, unit, amount, meta = {}) {
+    const state = this.state;
+    let value = amount;
+    // 燃烧是固定值伤害，不吃被动减伤，也不消耗「本回合首次受击」标记
+    const isDot = meta.kind === 'burn';
+    if (side === 'hero' && !isDot) {
+      value = Math.max(0, value + this.passiveAdd('beforeDamageTaken', { target: unit }));
+    }
+
+    const tickShield = meta.tickShield !== undefined ? meta.tickShield : true;
+    const { absorbed, hpLoss } = absorbDamage(unit, value, tickShield);
+
+    if (side === 'hero') {
+      if (!isDot) unit.firstHitThisTurn = false;
+      state.stats.taken += hpLoss;
+    } else {
+      state.stats.dealt += hpLoss;
+    }
+
+    this.emit('damage', {
+      side,
+      targetId: unit.id,
+      targetName: unit.name,
+      amount: value,
+      absorbed,
+      hpLoss,
+      hp: unit.hp,
+      maxHp: unit.maxHp,
+      shield: unit.shield,
+      element: meta.element || null,
+      mult: meta.mult || 1,
+      source: meta.source || '',
+      kind: meta.kind || 'attack'
+    });
+
+    if (meta.log !== false) {
+      this.log('damage', {
+        actor: meta.source || '—',
+        target: unit.name,
+        value,
+        element: meta.elementName || '—',
+        mult: meta.mult || 1
+      });
+    }
+
+    this.settleEnd();
+    return { absorbed, hpLoss };
+  }
+
+  applyHeal(side, unit, amount) {
+    const gained = Math.max(0, Math.min(amount, unit.maxHp - unit.hp));
+    unit.hp += gained;
+    this.emit('heal', {
+      side,
+      targetId: unit.id,
+      targetName: unit.name,
+      amount: gained,
+      hp: unit.hp,
+      maxHp: unit.maxHp
+    });
+    this.log('heal', { target: unit.name, value: gained });
+    return gained;
+  }
+
+  applyShield(side, unit, value) {
+    const cap = this.data.rules.shieldCap;
+    const next = Math.min(cap, unit.shield + value);
+    const gained = next - unit.shield;
+    unit.shield = next;
+
+    if (gained <= 0) {
+      this.log('shieldCap', { target: unit.name, cap });
+      return 0;
+    }
+    this.emit('shield', {
+      side,
+      targetId: unit.id,
+      targetName: unit.name,
+      amount: gained,
+      total: unit.shield,
+      cap
+    });
+    this.log('shield', { target: unit.name, value: gained, shield: unit.shield, cap });
+    return gained;
+  }
+
+  applyBurn(side, unit, value, turns) {
+    const refreshed = Boolean(unit.burn);
+    unit.burn = { value, turns };
+    this.emit('status', {
+      side,
+      targetId: unit.id,
+      targetName: unit.name,
+      status: 'burn',
+      value,
+      turns
+    });
+    this.log(refreshed ? 'burnRefresh' : 'burnApply', { target: unit.name, value, turns });
+  }
+
+  cleanse(side, unit, status) {
+    if (status !== 'burn' || !unit.burn) return false;
+    unit.burn = null;
+    this.emit('status:clear', { side, targetId: unit.id, status });
+    this.log('cleanse', { target: unit.name, status: this.statusName(status) });
+    return true;
+  }
+
+  /* ---------------- 抽牌 ---------------- */
+
+  drawCards(count) {
+    const drawn = [];
+    for (let i = 0; i < count; i += 1) {
+      const instance = this.drawOne();
+      if (instance) drawn.push(publicHandCard(instance));
+    }
+    return drawn;
+  }
+
+  drawOne() {
+    const state = this.state;
+    const rules = this.data.rules;
+
+    if (state.drawPile.length === 0) {
+      if (state.discardPile.length === 0) return null;
+      state.drawPile = state.discardPile;
+      state.discardPile = [];
+      shuffle(state.drawPile, state.rng);
+      this.log('reshuffle', {});
+      this.emit('deck:reshuffle', { drawPile: state.drawPile.length });
+    }
+
+    const instance = state.drawPile.pop();
+    const card = this.data.cardsById.get(instance.cardId);
+
+    if (state.hand.length >= rules.handLimit) {
+      state.discardPile.push(instance);
+      this.log('handBurn', { limit: rules.handLimit, card: card.name });
+      this.emit('card:burned', { uid: instance.uid, cardId: instance.cardId, name: card.name });
+      return null;
+    }
+
+    state.hand.push(instance);
+    this.emit('card:draw', {
+      uid: instance.uid,
+      cardId: instance.cardId,
+      name: card.name,
+      handSize: state.hand.length,
+      drawPile: state.drawPile.length
+    });
+    return instance;
+  }
+
+  /* ---------------- 结算 ---------------- */
+
+  settleEnd() {
+    const state = this.state;
+    if (state.result) return state.result;
+    const result = checkBattleEnd(state);
+    if (!result) return null;
+
+    state.result = result;
+    state.phase = 'RESULT';
+    if (result === 'win') this.log('win', { boss: state.boss.name });
+    else this.log('lose', {});
+    this.emitBattleEnd();
+    return result;
+  }
+
+  emitBattleEnd() {
+    const state = this.state;
+    this.emit('battle:end', {
+      result: state.result,
+      turn: state.turn,
+      bossHp: state.boss.hp,
+      allyHp: state.heroes.reduce((sum, hero) => sum + Math.max(0, hero.hp), 0),
+      streak: { ...state.stats }
+    });
+  }
+}
+
+function shuffle(list, rng) {
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = rng.int(i + 1);
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+  __exports.BattleEngine = BattleEngine;
+});
+
+__def("js/ui/animator.js", function (__exports) {
+
+/**
+ * animator.js —— 表现层（M6）
+ * 飘字 / 震屏 / 横幅 / 意图脉冲。只操作 DOM，不改状态；
+ * 落点按目标元素实时测量，因此桌面与手机共用一套坐标。
+ */
+
+class Animator {
+  constructor(view) {
+    this.view = view;
+  }
+
+  anchorFor(side, targetId) {
+    const el = this.view.el;
+    if (!el) return null;
+    if (side === 'boss') return el.querySelector('.boss-portrait');
+    return el.querySelector(`[data-hero="${targetId}"]`) || el.querySelector('.heroes');
+  }
+
+  /** 伤害/治疗/护盾飘字 */
+  float({ side, targetId, text, tone = 'dmg' }) {
+    const layer = this.view.el?.querySelector('.fx-layer');
+    const anchor = this.anchorFor(side, targetId);
+    if (!layer || !anchor) return;
+    const a = anchor.getBoundingClientRect();
+    const l = layer.getBoundingClientRect();
+    const span = document.createElement('span');
+    span.className = `float float-${tone}`;
+    span.textContent = text;
+    span.style.left = `${a.left - l.left + a.width / 2}px`;
+    span.style.top = `${a.top - l.top + a.height * 0.32}px`;
+    layer.appendChild(span);
+    span.addEventListener('animationend', () => span.remove());
+  }
+
+  /** 震屏：level 1 轻、2 重 */
+  shake(level = 1) {
+    const el = this.view.el;
+    if (!el) return;
+    const cls = level >= 2 ? 'shake-strong' : 'shake-light';
+    el.classList.remove('shake-strong', 'shake-light');
+    void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), 340);
+  }
+
+  /** 回合/连击横幅 */
+  banner(text, tone = 'turn') {
+    const el = this.view.el?.querySelector('.banner');
+    if (!el) return;
+    el.textContent = text;
+    el.className = `banner banner-${tone}`;
+    void el.offsetWidth;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 950);
+  }
+
+  /** 意图刷新脉冲 */
+  pulseIntent() {
+    const el = this.view.el?.querySelector('.intent');
+    if (!el) return;
+    el.classList.remove('pulse');
+    void el.offsetWidth;
+    el.classList.add('pulse');
+    setTimeout(() => el.classList.remove('pulse'), 520);
+  }
+}
+
+  __exports.Animator = Animator;
+});
+
+__def("js/ui/error-view.js", function (__exports) {
+
+/**
+ * error-view.js —— 配置错误覆盖页
+ * 每条错误必须能定位到：表名 + 下标 + 字段。
+ */
+
+const esc = (v) =>
+  String(v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+/**
+ * @param {Array<{table:string,index:any,field:string,message:string}>} errors
+ */
+function showError(errors) {
+  const app = document.getElementById('app');
+  if (!app) return;
+
+  const rows = errors
+    .map(
+      (e) => `<tr>
+        <td class="mono">${esc(e.table)}</td>
+        <td class="mono">${esc(e.index)}</td>
+        <td class="mono">${esc(e.field)}</td>
+        <td class="msg">${esc(e.message)}</td>
+      </tr>`
+    )
+    .join('');
+
+  app.innerHTML = `
+    <section class="error-view" role="alert">
+      <h1 class="error-title">配置校验未通过</h1>
+      <p class="error-desc">共 ${errors.length} 处问题，已停在启动阶段，未进入战斗。修复后按 Ctrl+R（手机下拉刷新）重试。</p>
+      <table class="error-table">
+        <thead>
+          <tr><th>表</th><th>下标 / 条目</th><th>字段</th><th>说明</th></tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p class="error-hint">
+        数据文件位于 <code>./data/</code>，下标从 0 开始；表之间只允许用 <code>id</code> 引用。
+        如需绕过浏览器缓存，访问 <code>?reloadConfig=1</code>。
+      </p>
+    </section>`;
+}
+
+  __exports.showError = showError;
+});
+
+__def("js/ui/result-view.js", function (__exports) {
+
+/**
+ * result-view.js —— 结算面板（胜负标题 + 统计数据 + 重开）
+ */
+
+function resultPanel(data, state) {
+  const strings = data.strings.result;
+  const win = state.result === 'win';
+  const title = win ? strings.titleWin : strings.titleLose;
+  const note =
+    state.result === 'timeout'
+      ? `第 ${data.rules.maxTurns} 回合结束仍未击败 ${state.boss.name}`
+      : '';
+  const allyHp = state.heroes.reduce((sum, hero) => sum + Math.max(0, hero.hp), 0);
+  const rows = [
+    [strings.turns, state.turn],
+    [strings.bossHp.replace('{boss}', state.boss.name), `${state.boss.hp} / ${state.boss.maxHp}`],
+    [strings.allyHp, allyHp],
+    [strings.dealt, state.stats.dealt],
+    [strings.taken, state.stats.taken],
+    [strings.cardsPlayed, state.stats.cardsPlayed]
+  ];
+
+  return `<div class="result-mask">
+    <div class="result-panel">
+      <div class="result-title">${title}</div>
+      ${note ? `<div class="result-note">${note}</div>` : ''}
+      <div class="result-rows">
+        ${rows.map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`).join('')}
+      </div>
+      <button class="btn primary" data-action="restart">${data.strings.ui.restart}</button>
+    </div>
+  </div>`;
+}
+
+  __exports.resultPanel = resultPanel;
+});
+
+__def("js/ui/battle-view.js", function (__exports) {
+  const {resultPanel} = __req("js/ui/result-view.js");
+  const {AudioDirector} = __req("js/core/audio.js");
+  const {Animator} = __req("js/ui/animator.js");
+  const {icon} = __req("js/core/icon-sheet.js");
+/**
+ * battle-view.js —— 战斗界面（M4）
+ * 卡面为 210×297 PNG 整卡美术，文字按卡面坐标叠加（费用 27,24 / 名称 78,24 / 文本 20,172）。
+ * 视图只读引擎状态；点击通过事件委托回落到引擎 API，不做任何数值计算。
+ */
+
+
+
+
+
+const esc = (value) =>
+  String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const pct = (value, max) => `${Math.max(0, Math.min(100, (value / max) * 100)).toFixed(1)}%`;
+
+/** 把卡面描述里的 {dmg}/{shield}/{heal} 换成实际数值 */
+function fillDesc(card) {
+  const values = {};
+  for (const effect of card.effects) {
+    if (effect.effect === 'damage' && values.dmg === undefined) values.dmg = effect.value;
+    if (effect.effect === 'shield') values.shield = effect.value;
+    if (effect.effect === 'heal') values.heal = effect.value;
+  }
+  return card.desc.replace(/\{(\w+)\}/g, (match, key) => (key in values ? values[key] : match));
+}
+
+class BattleView {
+  constructor(engine) {
+    this.engine = engine;
+    this.data = engine.data;
+    this.selected = null;
+    this.chartOpen = false;
+    this.logCollapsed = window.matchMedia('(max-width: 560px)').matches;
+    this.audio = new AudioDirector(this.data.audio);
+    this.animator = new Animator(this);
+    this.fxQueue = [];
+    this.el = null;
+    this.onClick = this.onClick.bind(this);
+    this.onEngineEvent = (event) => this.handleEngineEvent(event);
+    this.onKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      if (this.chartOpen) {
+        this.chartOpen = false;
+        this.render();
+      } else if (this.selected) {
+        this.selected = null;
+        this.render();
+      }
+    };
+  }
+
+  mount(root) {
+    root.innerHTML = '<section class="battle"></section>';
+    this.el = root.querySelector('.battle');
+    this.el.addEventListener('click', this.onClick);
+    document.addEventListener('keydown', this.onKeyDown);
+    this.onResize = () => this.layoutFan();
+    window.addEventListener('resize', this.onResize);
+    this.engine.onAny(this.onEngineEvent);
+    this.render();
+    return this;
+  }
+
+  /**
+   * 按容器实际宽度算叠压量：够放就少叠，放不下才收紧。
+   * 上限 single card 的 18% 叠压，下限 33% 的卡宽露出。
+   */
+  layoutFan() {
+    const hand = this.el ? this.el.querySelector('.hand') : null;
+    if (!hand) return;
+    const cards = hand.querySelectorAll('.card');
+    if (!cards.length) return;
+    const cardWidth = cards[0].getBoundingClientRect().width;
+    if (!cardWidth) return;
+    const count = cards.length;
+    // 用视口宽度推算，避免阅读「手牌撑开容器」后测出的偏大值形成反馈环
+    const plain = Math.max(200, Math.min(document.documentElement.clientWidth, 1080) - 32);
+    const step = count > 1
+      ? Math.max(cardWidth * 0.33, Math.min(cardWidth * 0.82, (plain - cardWidth) / (count - 1)))
+      : cardWidth;
+    hand.style.setProperty('--fan-overlap', `${(cardWidth - step).toFixed(1)}px`);
+  }
+
+  /**
+   * 引擎事件 → 音效立刻播（与 DOM 无关），视觉表现入队。
+   * 原因：出牌后的 render() 会重建 innerHTML，飘字必须在重绘之后再落。
+   */
+  handleEngineEvent(event) {
+    switch (event.type) {
+      case 'card:play':
+        this.audio.play('card:play');
+        if (event.comboBonus > 0) {
+          this.fxQueue.push({ kind: 'banner', text: `连击 +${event.comboBonus}`, tone: 'combo' });
+        }
+        break;
+      case 'damage':
+        this.handleDamageEvent(event);
+        break;
+      case 'heal':
+        this.audio.play('heal');
+        this.fxQueue.push({ kind: 'float', side: event.side, targetId: event.targetId, text: `+${event.amount}`, tone: 'heal' });
+        break;
+      case 'shield':
+        this.audio.play('shield');
+        this.fxQueue.push({
+          kind: 'float',
+          side: event.side,
+          targetId: event.targetId,
+          text: `盾 +${event.amount}`,
+          tone: 'shield'
+        });
+        break;
+      case 'dot:tick':
+        this.audio.play('burn');
+        this.fxQueue.push({
+          kind: 'float',
+          side: event.side,
+          targetId: event.targetId,
+          text: `燃烧 ${event.value}`,
+          tone: 'burn'
+        });
+        break;
+      case 'turn:start':
+        this.audio.play('turn:start');
+        this.fxQueue.push({ kind: 'banner', text: `第 ${event.turn} 回合`, tone: 'turn' });
+        break;
+      case 'intent:refresh':
+        this.fxQueue.push({ kind: 'pulse' });
+        if (event.intentType === 'charge') this.audio.play('intent:charge');
+        break;
+      case 'card:burned':
+        this.audio.play('card:burned');
+        break;
+      case 'battle:end':
+        setTimeout(() => this.audio.play(event.result === 'win' ? 'win' : 'lose'), 320);
+        break;
+      default:
+        break;
+    }
+  }
+
+  handleDamageEvent(event) {
+    const { side, targetId, absorbed, hpLoss, kind, mult } = event;
+    if (absorbed > 0) {
+      this.audio.play('shield:block');
+      this.fxQueue.push({ kind: 'float', side, targetId, text: `盾 -${absorbed}`, tone: 'block' });
+    }
+    if (hpLoss <= 0) return;
+    if (kind !== 'burn') {
+      this.audio.play(kind === 'boss' || mult > 1 ? 'damage:strong' : 'damage:hit');
+      if (kind === 'boss') this.fxQueue.push({ kind: 'shake' });
+    }
+    this.fxQueue.push({
+      kind: 'float',
+      side,
+      targetId,
+      text: `-${hpLoss}`,
+      tone: side === 'boss' ? 'dmg' : 'hurt'
+    });
+  }
+
+  flushFx() {
+    const queue = this.fxQueue.splice(0);
+    queue.forEach((item) => {
+      if (item.kind === 'float') this.animator.float(item);
+      else if (item.kind === 'shake') this.animator.shake(2);
+      else if (item.kind === 'banner') this.animator.banner(item.text, item.tone);
+      else if (item.kind === 'pulse') this.animator.pulseIntent();
+    });
+  }
+
+  onClick(event) {
+    if (event.target.closest('[data-action="chart-close"]')) {
+      this.chartOpen = false;
+      this.render();
+      return;
+    }
+    if (this.chartOpen && !event.target.closest('.chart-panel')) {
+      this.chartOpen = false;
+      this.render();
+      return;
+    }
+
+    const target = event.target.closest('[data-action]');
+    if (!target || !this.el.contains(target)) return;
+    const action = target.dataset.action;
+    if (action !== 'confirm') this.audio.play('ui:click');
+
+    if (action === 'mute') {
+      this.audio.toggleMute();
+      this.render();
+    } else if (action === 'play') this.handlePlay(target.dataset.uid);
+    else if (action === 'target') this.selectTarget(target.dataset.hero);
+    else if (action === 'confirm') this.confirmPlay();
+    else if (action === 'log') {
+      this.logCollapsed = !this.logCollapsed;
+      this.render();
+    } else if (action === 'chart') {
+      this.chartOpen = true;
+      this.render();
+    } else if (action === 'cancel') {
+      this.selected = null;
+      this.render();
+    } else if (action === 'end') {
+      this.selected = null;
+      this.engine.endTurn();
+      this.render();
+    } else if (action === 'restart') {
+      this.selected = null;
+      this.chartOpen = false;
+      this.engine.restart();
+      this.render();
+    }
+  }
+
+  /** 点卡牌只做选中/取消选中，不直接打出；能量不足的牌不可点 */
+  handlePlay(uid) {
+    const state = this.engine.state;
+    if (state.result) return;
+    const instance = state.hand.find((item) => item.uid === uid);
+    if (!instance) return;
+    const card = this.data.cardsById.get(instance.cardId);
+    if (card.cost > state.energy) return;
+    if (this.selected && this.selected.uid === uid) {
+      this.selected = null;
+      this.render();
+      return;
+    }
+    this.selected = { uid, targetId: null };
+    this.render();
+  }
+
+  /** 选中需要指定目标的卡牌后，点我方单位只记录目标 */
+  selectTarget(heroId) {
+    if (!this.selected) return;
+    this.selected.targetId = heroId;
+    this.render();
+  }
+
+  /** 二次确认：点「出牌」才真正落到引擎 */
+  confirmPlay() {
+    if (!this.selected) return;
+    const { engine, data } = this;
+    const instance = engine.state.hand.find((item) => item.uid === this.selected.uid);
+    if (!instance) {
+      this.selected = null;
+      this.render();
+      return;
+    }
+    const card = data.cardsById.get(instance.cardId);
+    if (card.target === 'ally' && !this.selected.targetId) return;
+    engine.playCard(this.selected.uid, card.target === 'ally' ? this.selected.targetId : undefined);
+    this.selected = null;
+    this.render();
+  }
+
+  /** 元素克制矩阵（行 = 我方元素，列 = 目标元素），数值全部来自 elements.mult() */
+  renderChartTable() {
+    const { data } = this;
+    const elements = data.elements.list;
+    const bossElementId = this.engine.state.boss.element;
+    const head = elements
+      .map((element) => {
+        const isBoss = element.id === bossElementId;
+        return `<th class="${isBoss ? 'boss-col' : ''}" style="color:${esc(element.color)}">${esc(element.name)}${
+          isBoss ? '<span class="boss-flag">Boss</span>' : ''
+        }</th>`;
+      })
+      .join('');
+    const rows = elements
+      .map((rowElement) => {
+        const cells = elements
+          .map((colElement) => {
+            const mult = data.elements.mult(rowElement.id, colElement.id);
+            const tone = mult > 1 ? 'strong' : mult < 1 ? 'weak' : 'neutral';
+            const isBoss = colElement.id === bossElementId;
+            return `<td class="${tone} ${isBoss ? 'boss-col' : ''}">×${mult}</td>`;
+          })
+          .join('');
+        return `<tr><th style="color:${esc(rowElement.color)}">${esc(rowElement.name)}</th>${cells}</tr>`;
+      })
+      .join('');
+
+    return `<div class="chart-table-wrap"><table class="chart-table">
+      <thead><tr><th class="corner"></th>${head}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+  }
+
+  renderChart() {
+    if (!this.chartOpen) return '';
+    const { data } = this;
+    const ui = data.strings.ui;
+    const bossElement = data.elements.byId.get(this.engine.state.boss.element);
+    return `<div class="chart-mask">
+      <div class="chart-panel">
+        <div class="chart-head">
+          <span class="chart-title">${esc(ui.elementChart)}</span>
+          <button type="button" class="btn small" data-action="chart-close">${icon('ui-close')}</button>
+        </div>
+        <div class="chart-hint">${esc(ui.elementChartHint)}</div>
+        ${this.renderChartTable()}
+        <div class="chart-note">${esc(this.engine.state.boss.name)} · ${esc(bossElement ? bossElement.name : '')}
+          <span class="legend strong">×${data.elements.multipliers.strong} 克制</span>
+          <span class="legend weak">×${data.elements.multipliers.weak} 被克</span>
+          <span class="legend neutral">×1 中性</span>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  render() {
+    const { engine, data } = this;
+    const state = engine.state;
+    if (this.el) this.el.className = `battle${this.logCollapsed ? ' log-collapsed' : ''}`;
+    const boss = state.boss;
+    const bossElement = data.elements.byId.get(boss.element);
+    const intent = data.intentsById.get(boss.intentCycle[state.intentIndex % boss.intentCycle.length]);
+    const roles = data.strings.roles || {};
+    const ui = data.strings.ui;
+
+    const bossChips = data.elements.list
+      .map((element) => ({ element, mult: data.elements.mult(element.id, boss.element) }))
+      .filter((item) => item.mult !== 1)
+      .map(
+        (item) =>
+          `<span class="chip ${item.mult > 1 ? 'strong' : 'weak'}" style="--el:${esc(item.element.color)}">${
+            item.element.name
+          } ×${item.mult}</span>`
+      )
+      .join('');
+
+    const selectedCard = this.selected
+      ? data.cardsById.get(state.hand.find((item) => item.uid === this.selected.uid)?.cardId)
+      : null;
+    const needTarget = Boolean(selectedCard && selectedCard.target === 'ally' && !this.selected.targetId);
+
+    const heroCards = state.heroes
+      .map((hero) => {
+        const passive = hero.passiveId ? data.passivesById.get(hero.passiveId) : null;
+        const targetable = Boolean(selectedCard && selectedCard.target === 'ally') && hero.alive;
+        const tags = [
+          hero.shield > 0 ? `<span class="tag shield">盾 ${hero.shield}</span>` : '',
+          hero.burn ? `<span class="tag burn">燃烧 ${hero.burn.value}×${hero.burn.turns}</span>` : ''
+        ].join('');
+        return `<div class="hero-card ${hero.alive ? '' : 'dead'} ${targetable ? 'targetable' : ''}"
+            ${targetable ? `data-action="target" data-hero="${hero.id}"` : ''}>
+          <div class="hero-top">
+            <img src="./${esc(hero.portrait)}" alt="${esc(hero.name)}" />
+            <div>
+              <div class="hero-name">${esc(hero.name)}</div>
+              <div class="hero-role">${icon('ui-passive', 'inline-icon')}${esc(roles[hero.role] || hero.role)}${
+                passive ? ` · ${esc(passive.name)}` : ''
+              }</div>
+            </div>
+          </div>
+          <div class="bar"><i style="width:${pct(hero.hp, hero.maxHp)};background:${esc(hero.color)}"></i></div>
+          <div class="hero-hp">${hero.hp} / ${hero.maxHp}</div>
+          ${tags ? `<div class="hero-tags">${tags}</div>` : ''}
+        </div>`;
+      })
+      .join('');
+
+    // 扇形叠压：居中对称张角，边缘略下沉；4 张起启用叠压
+    const handCount = state.hand.length;
+    const mid = (handCount - 1) / 2;
+    const spread = handCount > 1 ? Math.min(3, 24 / (handCount - 1)) : 0;
+
+    const handCards = state.hand
+      .map((instance, index) => {
+        const card = data.cardsById.get(instance.cardId);
+        const element = data.elements.byId.get(card.element);
+        const elementColor = element ? element.color : '#c9d2e3';
+        const isDamage = card.effects.some((effect) => effect.effect === 'damage');
+        const mult = isDamage ? data.elements.mult(card.element, boss.element) : null;
+        const disabled = card.cost > state.energy;
+        const pending = this.selected !== null && this.selected.uid === instance.uid;
+        const offset = index - mid;
+        const rot = (offset * spread).toFixed(2);
+        const lift = (Math.abs(offset) * 2.2).toFixed(1);
+        return `<button type="button" class="card ${disabled ? 'disabled' : ''} ${pending ? 'pending' : ''}"
+            data-action="play" data-uid="${instance.uid}" ${disabled ? 'disabled' : ''}
+            style="--el:${esc(elementColor)};--rot:${rot}deg;--lift:${lift}px;--z:${index + 1}">
+          ${card.art ? `<img class="card-art" src="./${esc(card.art)}" alt="${esc(card.name)}" draggable="false" />` : ''}
+          <span class="card-cost">${card.cost}</span>
+          <span class="card-name">${esc(card.name)}</span>
+          <span class="card-desc">${esc(fillDesc(card))}</span>
+          <span class="card-el">${esc(element ? element.name : card.element)}</span>
+          ${mult !== null ? `<span class="card-mult">×${mult}</span>` : ''}
+        </button>`;
+      })
+      .join('');
+
+    const logLines = engine.logs
+      .slice(-8)
+      .map((line) => `<div class="log-line">[T${line.turn}] ${esc(line.text)}</div>`)
+      .join('');
+
+    const pendingCard = selectedCard || null;
+
+    this.el.innerHTML = `
+      <header class="topbar">
+        <div class="tb-title">${esc(boss.name)}<span class="tb-sub">${esc(bossElement ? bossElement.name : boss.element)}</span></div>
+        <div class="tb-meta">回合 ${state.turn} / ${data.rules.maxTurns}</div>
+        <button type="button" class="btn small icon-btn ${this.audio.isMuted ? 'muted' : ''}"
+          data-action="mute" title="${esc(ui.soundToggle)}" aria-label="${esc(ui.soundToggle)}">${icon('ui-sound')}</button>
+        <button type="button" class="btn small" data-action="restart">${icon('ui-restart')}<span>${esc(ui.restart)}</span></button>
+      </header>
+
+      <div class="boss-area">
+        <div class="boss-portrait"><img src="./${esc(boss.portrait)}" alt="${esc(boss.name)}" /></div>
+        <div class="boss-main">
+          <div class="boss-name">${esc(boss.name)}</div>
+          <div class="bar"><i style="width:${pct(boss.hp, boss.maxHp)};background:${esc(boss.color)}"></i></div>
+          <div class="boss-hp">${boss.hp} / ${boss.maxHp}${
+            boss.burn ? ` · 燃烧 ${boss.burn.value}×${boss.burn.turns}` : ''
+          }</div>
+          <div class="intent">${icon(intent.icon || 'intent-attack', 'intent-icon')}<span>下回合：${esc(intent.name)} — ${esc(
+            intent.telegraph
+          )}${state.charged ? '（已蓄力）' : ''}</span></div>
+          <div class="elem-row">
+            ${bossChips}
+            <span class="chip neutral">其余 ×1</span>
+            <button type="button" class="btn small chart-btn" data-action="chart">${esc(ui.elementChart)}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="heroes">${heroCards}</div>
+
+      <div class="log-panel ${this.logCollapsed ? 'collapsed' : ''}">
+        <div class="log-head">
+          <span class="log-title">${icon('ui-log-toggle', 'inline-icon')}${esc(ui.logTitle)}</span>
+          <button type="button" class="btn small" data-action="log">${esc(
+            this.logCollapsed ? ui.logExpand : ui.logCollapse
+          )}</button>
+        </div>
+        <div class="log">${logLines}</div>
+      </div>
+
+      <div class="hand ${handCount >= 4 ? 'dense' : ''}">${handCards}</div>
+
+      <div class="actionbar">
+        <span class="energy">${icon('ui-energy', 'inline-icon')}${esc(
+          ui.energy.replace('{cur}', state.energy).replace('{max}', state.energyMax)
+        )}</span>
+        <span class="pile">${icon('ui-deck', 'inline-icon')}${esc(ui.deck.replace('{n}', state.drawPile.length))} ·
+          ${icon('ui-discard', 'inline-icon')}${esc(ui.discard.replace('{n}', state.discardPile.length))}</span>
+        ${
+          pendingCard
+            ? `<span class="spacer-hint">${
+                needTarget
+                  ? `${icon('ui-target', 'inline-icon')}${esc(ui.targetHint)}`
+                  : esc(ui.selectedCard.replace('{card}', pendingCard.name))
+              }</span>
+               <button type="button" class="btn primary" data-action="confirm" ${needTarget ? 'disabled' : ''}>${esc(
+                 ui.confirmPlay
+               )}</button>
+               <button type="button" class="btn small" data-action="cancel">${esc(ui.cancel)}</button>`
+            : ''
+        }
+        <span style="flex:1"></span>
+        <button type="button" class="btn ${pendingCard ? '' : 'primary'}" data-action="end">${esc(ui.endTurn)}</button>
+      </div>
+
+      <div class="fx-layer"></div>
+      <div class="banner"></div>
+      ${this.renderChart()}
+      ${state.result ? resultPanel(data, state) : ''}
+    `;
+
+    const logEl = this.el.querySelector('.log');
+    if (logEl && !this.logCollapsed) logEl.scrollTop = logEl.scrollHeight;
+    requestAnimationFrame(() => {
+      this.layoutFan();
+      this.flushFx();
+    });
+  }
+}
+
+  __exports.BattleView = BattleView;
+});
+
+__def("js/main.js", function (__exports) {
+  const {loadAll} = __req("js/core/config-loader.js");
+  const {build} = __req("js/core/registry.js");
+  const {loadIconSheet} = __req("js/core/icon-sheet.js");
+  const {showError} = __req("js/ui/error-view.js");
+  const {BattleEngine} = __req("js/battle/battle-engine.js");
+  const {BattleView} = __req("js/ui/battle-view.js");
+/**
+ * main.js —— 启动链
+ * 读表 → 校验构建 → 应用表现变量 → 标题页 → 开始战斗。
+ */
+
+
+
+
+
+
+
+const PX_KEYS = new Set(['cardWidth', 'cardHeight', 'handGap', 'portraitSize', 'logHeight', 'shakePx', 'cardHoverLift']);
+const MS_KEYS = new Set(['cardFly', 'damageFloat', 'turnBanner', 'intentRefresh', 'autoEndDelay']);
+const BOOL_KEYS = new Set(['screenShake']);
+
+const kebab = (key) => key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+const esc = (value) =>
+  String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/** 把 presentation.json 逐项写入 CSS 变量，CSS 只读变量。 */
+function applyPresentation(presentation) {
+  const style = document.documentElement.style;
+  for (const [group, values] of Object.entries(presentation)) {
+    for (const [key, value] of Object.entries(values)) {
+      const prefix = group === 'floatColors' ? 'float-' : group === 'effects' ? 'fx-' : '';
+      let cssValue = value;
+      if (group === 'timing' || MS_KEYS.has(key)) cssValue = `${value}ms`;
+      else if (PX_KEYS.has(key)) cssValue = `${value}px`;
+      else if (BOOL_KEYS.has(key)) cssValue = value ? '1' : '0';
+      style.setProperty(`--${prefix}${kebab(key)}`, String(cssValue));
+    }
+  }
+}
+
+function renderTitle(data, onStart) {
+  const app = document.getElementById('app');
+  if (!app) return;
+  const boss = data.monsters[0];
+  const bossElement = data.elements.byId.get(boss.element);
+  const rules = data.rules;
+  const counter = data.elements.list
+    .filter((element) => element.strongAgainst)
+    .map((element) => {
+      const target = data.elements.byId.get(element.strongAgainst);
+      return `${element.name}克${target ? target.name : element.strongAgainst} ${data.elements.multipliers.strong}×`;
+    })
+    .join(' / ');
+
+  app.innerHTML = `
+    <section class="title-screen">
+      <div class="title-logo">猫咪英雄</div>
+      <div class="title-sub">三回合试炼</div>
+      <button type="button" class="title-btn" id="start-battle">开始试炼</button>
+      <ul class="title-tips">
+        <li>三只猫对阵 ${esc(boss.name)}（${boss.maxHp} 生命 · ${esc(bossElement ? bossElement.name : boss.element)}）</li>
+        <li>每回合 ${rules.energyPerTurn} 能量 · 牌库 ${data.deck.cards.length} 张 · ${rules.maxTurns} 回合上限</li>
+        <li>${esc(counter)}，倍率常驻显示在 Boss 区与卡面</li>
+      </ul>
+      <p class="title-seed">种子 ${rules.seed} · 重开沿用同一种子</p>
+    </section>`;
+
+  const button = app.querySelector('#start-battle');
+  if (button) button.addEventListener('click', onStart, { once: true });
+}
+
+function startBattle(data) {
+  const engine = new BattleEngine(data);
+  engine.start();
+  const view = new BattleView(engine).mount(document.getElementById('app'));
+  // 用户手势已发生（点开始按钮），这里可正常起 BGM；被浏览器拦截时静默
+  view.audio.startBgm();
+  window.__catdemo = { data, BattleEngine, engine, view };
+  console.info('[战斗已开始] 控制台可用 __catdemo.engine.state / __catdemo.engine.logs 查看状态');
+}
+
+async function boot() {
+  try {
+    const { raw, errors } = await loadAll();
+    if (errors.length) return showError(errors);
+
+    const result = build(raw);
+    if (!result.ok) return showError(result.errors);
+
+    applyPresentation(result.data.presentation);
+    await loadIconSheet();
+    // 开发期直入口：?start=1 跳过标题页，便于按视口截图与回归
+    if (new URLSearchParams(location.search).get('start') === '1') {
+      startBattle(result.data);
+      // 无手势入口时，等第一次点击再补起 BGM
+      document.addEventListener('pointerdown', () => window.__catdemo?.view.audio.startBgm(), { once: true });
+    } else renderTitle(result.data, () => startBattle(result.data));
+  } catch (err) {
+    showError([{ table: '—', index: '—', field: '—', message: `启动异常：${err.message}` }]);
+    throw err;
+  }
+}
+
+boot();
+
+
+});
+
+  __req('js/main.js');
+})();
+</script>
 </body>
 </html>

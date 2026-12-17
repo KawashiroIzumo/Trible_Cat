@@ -6,28 +6,38 @@
 - 资产与工期：[版本进度与资产规划.md](../版本进度与资产规划.md)
 - 验证记录：[交付证据.md](../交付证据.md) · 排错：[排错手册.md](../排错手册.md) · 复盘：[复盘.md](../复盘.md)
 
-## 1. 本地运行
+## 1. 运行
 
-`fetch` + ES Module 不能用 `file://` 直接打开，必须起静态服务器：
+**直接双击 `index.html` 即可游玩**——单文件入口把 13 张配置表、两份 CSS、21 个图标、17 个模块全部内联，不使用 `fetch` 与 ES 模块，所以 `file://` 下也能跑（图片与音频走相对路径，浏览器允许）。
+
+开发模式改配置要即时生效，用 `index.dev.html`（走模块 + `fetch`），必须起静态服务器：
 
 ```bash
 cd cat-demo
 python -m http.server 8080
-# 打开 http://localhost:8080
+# 打开 http://localhost:8080/index.dev.html
 ```
 
-- 改任意 `data/*.json` 后 `Ctrl+R` 即生效；加 `?reloadConfig=1` 可绕过浏览器缓存。
-- 开发直入口：`?start=1` 跳过标题页直接进战斗（按固定视口截图与回归用）。
-- 模拟控制台：http://localhost:8080/tools/sim.html （20 / 200 局自动对战，不进入正式玩法）
+改完 `data/*.json` 后重新生成单文件入口：
+
+```bash
+node tools/build-standalone.mjs
+```
+
+- 任意入口都可加 `?start=1` 跳过标题页直接进战斗（固定视口回归用）。
+- 模拟控制台：http://localhost:8080/tools/sim.html （20 / 200 局自动对战）
+- 图标预览：http://localhost:8080/tools/icons.html
 
 ## 2. 目录
 
 ```
 cat-demo/
-├── index.html          入口（标题页 → 战斗页）
+├── index.html          单文件入口（双击可玩：配置/CSS/图标/脚本全内联）
+├── index.dev.html      开发入口（ESM + fetch，需 http 服务器，改 data 即时生效）
 ├── css/                base.css（变量/错误页）、battle.css（标题与战斗）
 ├── js/
 │   ├── main.js         启动链：读表 → 校验 → 标题页 → 战斗
+│   └── core / battle / ai / ui  见下方分目录
 │   ├── core/           config-loader / registry / rng / event-bus / format / audio / icon-sheet
 │   ├── battle/         battle-engine / state / effects / damage / passives / intent / win-check
 │   ├── ai/autoplay.js  greedy / random 自动策略（模拟用）
@@ -39,7 +49,8 @@ cat-demo/
 ├── assets/bg/          战斗背景 SVG（1600×900，4.4KB，CSS 压到 15% 透明度）
 ├── assets/audio/       13 个 SFX + 1 段 BGM（文件名见 data/audio.json）
 ├── tools/sim.html      自动模拟控制台
-└── tools/icons.html    SVG 素材预览（21 图标 + 背景原图/15% 对照）
+├── tools/icons.html    SVG 素材预览（21 图标 + 背景原图/15% 对照）
+└── tools/build-standalone.mjs  单文件打包脚本（node tools/build-standalone.mjs）
 ```
 
 ## 3. 当前进度

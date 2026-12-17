@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>猫咪英雄·三回合试炼</title>
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/battle.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <noscript>
+    <p style="max-width:600px;margin:60px auto;color:#e8ecf6;font:14px/1.7 system-ui,sans-serif">
+      这个页面需要 JavaScript 才能运行，请在浏览器设置中开启后刷新。
+    </p>
+  </noscript>
+  <script>
+    /* 启动兜底：把「黑屏」变成可读的失败原因，方便用户与排查者一眼定位 */
+    (function () {
+      var app = document.getElementById('app');
+      function fail(html) {
+        if (!app) return;
+        app.innerHTML =
+          '<div style="max-width:640px;margin:60px auto;padding:0 20px;font:14px/1.8 system-ui,-apple-system,sans-serif;color:#e8ecf6">' +
+          '<h2 style="color:#ff6b6b;font-size:18px;font-weight:600;margin:0 0 12px">启动失败</h2>' +
+          '<p style="color:#8b96ad;margin:0 0 12px;word-break:break-word">' + html + '</p>' +
+          '<p style="color:#6b768c;font-size:12px;margin:0">按 F12 打开控制台可以看到完整错误。</p>' +
+          '</div>';
+      }
+
+      if (location.protocol === 'file:') {
+        fail(
+          '当前是 <code>file://</code> 直接双击打开，浏览器会拦截 ES 模块与配置读取，所以只能看到背景。<br>' +
+          '请用本地服务器访问：<code>cd cat-demo &amp;&amp; python -m http.server 8080</code>，' +
+          '再打开 <code>http://localhost:8080</code>。'
+        );
+        return;
+      }
+
+      var shown = false;
+      function report(text) {
+        if (shown) return;
+        shown = true;
+        fail(text);
+      }
+
+      window.addEventListener(
+        'error',
+        function (event) {
+          var el = event && event.target;
+          if (el && el.tagName === 'SCRIPT') report('脚本加载失败：' + (el.src || '未知地址'));
+          else if (event && event.message) report(event.message);
+        },
+        true
+      );
+
+      window.addEventListener('unhandledrejection', function (event) {
+        var reason = event && event.reason;
+        report('未捕获的异步错误：' + ((reason && reason.message) || reason));
+      });
+
+      setTimeout(function () {
+        var ok = document.querySelector('.title-screen, .battle, .error-view');
+        if (!ok) report('启动超时（4 秒内没有渲染出界面），通常是脚本被拦截或配置文件加载失败。');
+      }, 4000);
+    })();
+  </script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
