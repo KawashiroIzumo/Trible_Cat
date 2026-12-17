@@ -1,0 +1,10 @@
+{
+  "multipliers": { "strong": 1.5, "weak": 0.75, "neutral": 1.0 },
+  "elements": [
+    { "id": "fire",     "name": "火",   "color": "#ff6b3d", "icon": "el-fire",   "strongAgainst": "wind"  },
+    { "id": "wind",     "name": "风",   "color": "#6fe3c3", "icon": "el-wind",   "strongAgainst": "water" },
+    { "id": "water",    "name": "水",   "color": "#59a8ff", "icon": "el-water",  "strongAgainst": "fire"  },
+    { "id": "nature",   "name": "自然", "color": "#6fdc8c", "icon": "el-nature", "strongAgainst": null    },
+    { "id": "physical", "name": "物理", "color": "#c9d2e3", "icon": "el-phys",   "strongAgainst": null    }
+  ]
+}

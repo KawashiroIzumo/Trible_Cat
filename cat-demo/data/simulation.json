@@ -1,0 +1,6 @@
+{
+  "runs": 20,
+  "policy": "greedy",
+  "seedStart": 1,
+  "stopOnLose": false
+}

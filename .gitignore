@@ -1,0 +1,9 @@
+# 打包产物（部署用，不入库）
+*.zip
+三猫试炼-demo.zip
+
+# 系统与编辑器
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

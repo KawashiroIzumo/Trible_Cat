@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#1a2340"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb347" stop-opacity=".38"/>
+      <stop offset=".55" stop-color="#ffb347" stop-opacity="0"/>
+      <stop offset="1" stop-color="#6fe3c3" stop-opacity=".26"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#edge)"/>
+
+  <!-- 左上齿轮 -->
+  <g transform="translate(150 132)" fill="none" stroke="#ffb347" stroke-opacity=".5" stroke-width="2">
+    <circle r="92"/>
+    <circle r="62" stroke-width="1.5"/>
+    <circle r="32" stroke-width="1.5"/>
+    <g stroke-width="3" stroke-opacity=".36">
+      <path d="M0 -106V-90"/>
+      <path d="M0 -106V-90" transform="rotate(45)"/>
+      <path d="M0 -106V-90" transform="rotate(90)"/>
+      <path d="M0 -106V-90" transform="rotate(135)"/>
+      <path d="M0 -106V-90" transform="rotate(180)"/>
+      <path d="M0 -106V-90" transform="rotate(225)"/>
+      <path d="M0 -106V-90" transform="rotate(270)"/>
+      <path d="M0 -106V-90" transform="rotate(315)"/>
+    </g>
+  </g>
+
+  <!-- 右下大齿轮 -->
+  <g transform="translate(1452 786)" fill="none" stroke="#6fe3c3" stroke-opacity=".42" stroke-width="2">
+    <circle r="116"/>
+    <circle r="80" stroke-width="1.5"/>
+    <circle r="44" stroke-width="1.5"/>
+    <g stroke-width="3" stroke-opacity=".32">
+      <path d="M0 -132V-114"/>
+      <path d="M0 -132V-114" transform="rotate(36)"/>
+      <path d="M0 -132V-114" transform="rotate(72)"/>
+      <path d="M0 -132V-114" transform="rotate(108)"/>
+      <path d="M0 -132V-114" transform="rotate(144)"/>
+      <path d="M0 -132V-114" transform="rotate(180)"/>
+      <path d="M0 -132V-114" transform="rotate(216)"/>
+      <path d="M0 -132V-114" transform="rotate(252)"/>
+      <path d="M0 -132V-114" transform="rotate(288)"/>
+      <path d="M0 -132V-114" transform="rotate(324)"/>
+    </g>
+  </g>
+
+  <!-- 右上同心环 -->
+  <g transform="translate(1438 118)" fill="none" stroke="#ffb347" stroke-opacity=".42">
+    <circle r="54" stroke-width="1.5"/>
+    <circle r="88" stroke-width="1" stroke-dasharray="6 10"/>
+    <circle r="122" stroke-width="1" stroke-opacity=".28"/>
+  </g>
+
+  <!-- 左下铆钉与斜纹 -->
+  <g stroke="#c9d2e3" stroke-opacity=".22" stroke-width="1">
+    <path d="M0 660 240 900"/>
+    <path d="M0 730 170 900"/>
+    <path d="M0 800 100 900"/>
+  </g>
+  <g fill="#ffb347" fill-opacity=".4">
+    <circle cx="86" cy="812" r="4"/>
+    <circle cx="124" cy="812" r="4"/>
+    <circle cx="86" cy="850" r="4"/>
+    <circle cx="124" cy="850" r="4"/>
+  </g>
+
+  <!-- 右下斜纹 -->
+  <g stroke="#c9d2e3" stroke-opacity=".2" stroke-width="1">
+    <path d="M1600 300 1360 540"/>
+    <path d="M1600 370 1420 550"/>
+    <path d="M1600 440 1490 550"/>
+  </g>
+
+  <!-- 星尘（只落在四角与边缘，中央留空） -->
+  <g fill="#e8ecf6" fill-opacity=".5">
+    <circle cx="70" cy="76" r="1.6"/>
+    <circle cx="212" cy="48" r="1.2"/>
+    <circle cx="318" cy="96" r="1.8"/>
+    <circle cx="96" cy="236" r="1.3"/>
+    <circle cx="252" cy="318" r="1.5"/>
+    <circle cx="366" cy="212" r="1.1"/>
+    <circle cx="58" cy="402" r="1.4"/>
+    <circle cx="196" cy="452" r="1.2"/>
+    <circle cx="330" cy="390" r="1.6"/>
+    <circle cx="120" cy="556" r="1.2"/>
+    <circle cx="44" cy="628" r="1.5"/>
+    <circle cx="408" cy="486" r="1.1"/>
+    <circle cx="1244" cy="60" r="1.5"/>
+    <circle cx="1332" cy="196" r="1.2"/>
+    <circle cx="1524" cy="72" r="1.7"/>
+    <circle cx="1564" cy="248" r="1.3"/>
+    <circle cx="1404" cy="318" r="1.2"/>
+    <circle cx="1552" cy="392" r="1.6"/>
+    <circle cx="1462" cy="452" r="1.1"/>
+    <circle cx="1330" cy="520" r="1.4"/>
+    <circle cx="1560" cy="596" r="1.2"/>
+    <circle cx="1216" cy="642" r="1.2"/>
+    <circle cx="1286" cy="806" r="1.5"/>
+    <circle cx="1198" cy="856" r="1.1"/>
+    <circle cx="418" cy="792" r="1.4"/>
+    <circle cx="352" cy="858" r="1.2"/>
+    <circle cx="520" cy="834" r="1.5"/>
+    <circle cx="980" cy="838" r="1.1"/>
+    <circle cx="1060" cy="796" r="1.3"/>
+    <circle cx="704" cy="852" r="1.2"/>
+  </g>
+
+  <!-- 内描边 -->
+  <rect x="26" y="26" width="1548" height="848" fill="none" stroke="#ffb347" stroke-opacity=".28" stroke-width="1.5"/>
+</svg>

@@ -1,0 +1,17 @@
+{
+  "decks": [
+    {
+      "id": "starter",
+      "name": "初始牌库",
+      "cards": [
+        { "card": "claw",       "copies": 3 },
+        { "card": "iron_tail",  "copies": 2 },
+        { "card": "flame_claw", "copies": 2 },
+        { "card": "wind_blade", "copies": 1 },
+        { "card": "water_veil", "copies": 1 },
+        { "card": "purr_heal",  "copies": 2 },
+        { "card": "cat_god",    "copies": 1 }
+      ]
+    }
+  ]
+}

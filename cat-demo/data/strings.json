@@ -1,0 +1,63 @@
+{
+  "log": {
+    "battleStart": "战斗开始，{boss} 出现！",
+    "turnStart": "—— 第 {turn} 回合 ——",
+    "damage": "{actor} 对 {target} 造成 {value} 伤害（{element} ×{mult}）",
+    "shield": "{target} 获得 {value} 点护盾（{shield}/{cap}）",
+    "heal": "{target} 恢复 {value} 点生命",
+    "burn": "{target} 受到 {value} 点燃烧伤害",
+    "burnApply": "{target} 被施加燃烧 {value} 点 / {turns} 回合",
+    "burnRefresh": "{target} 的燃烧被刷新为 {value} 点 / {turns} 回合",
+    "cleanse": "{target} 的{status}被清除",
+    "shieldCap": "{target} 护盾已达上限（{cap}）",
+    "bossAct": "{boss} 使用{intent}",
+    "noEnergy": "能量不足，无法打出 {card}",
+    "noTarget": "{card} 没有有效目标",
+    "combo": "连击触发：{card} 伤害 +{value}",
+    "handBurn": "手牌已满（{limit}），{card} 被弃置",
+    "reshuffle": "牌库已空，弃牌堆洗回牌库",
+    "intent": "{boss} 下回合意图：{intent} — {detail}",
+    "win": "胜利！{boss} 被击败",
+    "lose": "失败……三只猫全部倒下",
+    "timeout": "失败……第 {maxTurns} 回合结束仍未击败 {boss}"
+  },
+  "ui": {
+    "energy": "能量 {cur}/{max}",
+    "endTurn": "结束回合",
+    "restart": "重开",
+    "turn": "回合 {cur}/{max}",
+    "deck": "牌库 {n}",
+    "discard": "弃牌 {n}",
+    "cancel": "取消",
+    "targetHint": "选择一只猫作为目标",
+    "confirmPlay": "出牌",
+    "selectedCard": "已选：{card}",
+    "logTitle": "战报",
+    "logExpand": "展开",
+    "logCollapse": "收起",
+    "soundToggle": "音效开关",
+    "elementChart": "克制关系",
+    "elementChartHint": "行 = 我方卡牌元素，列 = 目标元素",
+    "chartClose": "关闭",
+    "multiplier": "×{value}",
+    "neutral": "无克制"
+  },
+  "status": {
+    "burn": "燃烧"
+  },
+  "roles": {
+    "tank": "坦克",
+    "dps": "输出",
+    "healer": "治疗"
+  },
+  "result": {
+    "titleWin": "试炼成功",
+    "titleLose": "试炼失败",
+    "turns": "回合数",
+    "bossHp": "{boss} 剩余生命",
+    "allyHp": "我方剩余总生命",
+    "dealt": "造成总伤害",
+    "taken": "承受总伤害",
+    "cardsPlayed": "出牌数"
+  }
+}
